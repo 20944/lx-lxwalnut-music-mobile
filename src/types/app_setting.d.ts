@@ -114,6 +114,8 @@ declare global {
       'common.hideNavigationBar': boolean
       'common.hideStatusBar': boolean
 
+      'common.listFontSize': number
+
       'playStats.minListenSeconds': number
       'playStats.enableOnline': boolean
       'playStats.enableLocal': boolean

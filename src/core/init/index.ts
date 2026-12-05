@@ -96,7 +96,7 @@ export default async () => {
   })
 
   const keepStatusbarHeight =
-    setting['common.alwaysKeepStatusbarHeight'] || setting['common.hideStatusBar']
+    setting['common.alwaysKeepStatusbarHeight'] === true && setting['common.hideStatusBar'] !== true
   if (keepStatusbarHeight) {
     setStatusbarHeight(StatusBar.currentHeight ?? 0)
   }

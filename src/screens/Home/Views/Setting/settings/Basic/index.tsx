@@ -4,6 +4,7 @@ import Section from '../../components/Section'
 import SubSectionHeading from '../../components/SubSectionHeading'
 import Language from './Language'
 import FontSize from './FontSize'
+import ListFontSize from './ListFontSize'
 import ShareType from './ShareType'
 import SplitLeaderboard from './SplitLeaderboard'
 import IsAlwaysKeepStatusbarHeight from './IsAlwaysKeepStatusbarHeight'
@@ -37,6 +38,7 @@ export default memo(() => {
         <DrawerLayoutPosition />
         <SidebarDisplay />
         <FontSize />
+        <ListFontSize />
         <SubSectionHeading title={t('setting_online_platform_visibility')} />
         <OnlinePlatformVisibility />
       </Section>

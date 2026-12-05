@@ -364,7 +364,7 @@
   "setting_basic_drawer_layout_position": "导航、收藏列表弹出方向",
   "setting_basic_drawer_layout_position_left": "左侧",
   "setting_basic_drawer_layout_position_right": "右侧",
-  "setting_basic_font_size": "字体大小设置（重启后生效）",
+  "setting_basic_font_size": "全局字体大小",
   "setting_basic_font_size_100": "标准",
   "setting_basic_font_size_110": "大",
   "setting_basic_font_size_80": "较小",
@@ -1309,5 +1309,8 @@
   "uncollect": "取消收藏",
   "playlist_name_label": "歌单名称",
   "recommend_stream_load_more": "加载更多",
-  "recommend_stream_no_more": "没有更多了"
+  "recommend_stream_no_more": "没有更多了",
+  "setting_basic_font_size_desc": "拖动滑块调节整体界面字体，实时生效",
+  "setting_basic_list_font_size": "列表字体大小",
+  "setting_basic_list_font_size_desc": "拖动滑块调节歌曲列表字号，实时生效"
 }

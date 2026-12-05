@@ -1,49 +1,64 @@
-import { memo, useMemo } from 'react'
+import { memo, useCallback, useMemo } from 'react'
+import { View } from 'react-native'
 
-import SelectItem from '../../components/SelectItem'
+import SettingRow from '../../components/SettingRow'
+import Slider from '@/components/common/Slider'
+import Text from '@/components/common/Text'
 import { useI18n } from '@/lang'
 import { setFontSize } from '@/core/common'
 import { useFontSize } from '@/store/common/hook'
+import { createStyle } from '@/utils/tools'
 
-const LIST = [
-  {
-    size: 0.8,
-    name: 'setting_basic_font_size_80',
-  },
-  {
-    size: 0.9,
-    name: 'setting_basic_font_size_90',
-  },
-  {
-    size: 1,
-    name: 'setting_basic_font_size_100',
-  },
-  {
-    size: 1.1,
-    name: 'setting_basic_font_size_110',
-  },
-] as const
+const MIN = 0.7
+const MAX = 1.4
+const STEP = 0.05
 
-type SIZE_TYPE = (typeof LIST)[number]['size']
-
-export default memo(({ last = false }: { last?: boolean }) => {
+const FontSize = memo(({ last = false }: { last?: boolean }) => {
   const t = useI18n()
   const fontSize = useFontSize()
+  const value = Math.min(Math.max(fontSize, MIN), MAX)
 
-  const options = useMemo(
-    () => LIST.map((item) => ({ id: String(item.size), label: t(item.name) })),
-    [t]
+  const valueText = useMemo(() => `${Math.round(value * 100)}%`, [value])
+
+  const handleChange = useCallback(
+    (v: number) => {
+      setFontSize(v)
+    },
+    []
   )
 
   return (
-    <SelectItem
+    <SettingRow
       label={t('setting_basic_font_size')}
-      options={options}
-      activeId={String(fontSize)}
-      onSelect={(id) => {
-        setFontSize(Number(id) as SIZE_TYPE)
-      }}
+      desc={t('setting_basic_font_size_desc')}
       last={last}
+      right={
+        <View style={styles.wrap}>
+          <Slider
+            value={value}
+            minimumValue={MIN}
+            maximumValue={MAX}
+            step={STEP}
+            onValueChange={handleChange}
+          />
+          <Text style={styles.value}>{valueText}</Text>
+        </View>
+      }
     />
   )
 })
+
+const styles = createStyle({
+  wrap: {
+    flexShrink: 1,
+    flexGrow: 1,
+    maxWidth: 240,
+    alignItems: 'center',
+  },
+  value: {
+    fontSize: 12,
+    marginTop: -4,
+  },
+})
+
+export default FontSize

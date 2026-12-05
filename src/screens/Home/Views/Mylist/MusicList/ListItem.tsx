@@ -14,6 +14,7 @@ import Image from '@/components/common/Image'
 import PlayingIcon from '@/components/common/PlayingIcon'
 import { useI18n } from '@/lang'
 import { useIsWyLiked, useIsTxLiked, useIsKgLiked } from '@/store/user/hook'
+import { useSettingValue } from '@/store/setting/hook'
 import {
   handleLikeMusic,
   handleTxLikeMusic,
@@ -60,10 +61,24 @@ const createScaledStyles = (k: number) =>
       flexGrow: 1,
       flexShrink: 1,
       paddingRight: Math.round(2 * k),
+      flexDirection: 'row',
+      alignItems: 'center',
     },
     listItemSingle: {
       paddingTop: Math.round(3 * k),
       flexDirection: 'row',
+      alignItems: 'center',
+      flexShrink: 1,
+    },
+    listItemNameWrap: {
+      flexGrow: 1,
+      flexShrink: 1,
+      justifyContent: 'flex-end',
+      alignItems: 'flex-end',
+    },
+    listItemName: {
+      textAlign: 'right',
+      fontWeight: '400',
     },
     listItemSingleText: {
       flexGrow: 0,
@@ -159,10 +174,13 @@ export default memo(
     const theme = useTheme()
     const { width: windowW } = useWindowSize()
     const appFontSize = useFontSize()
+    const listFontSize = useSettingValue('common.listFontSize')
     const k = getPageScale(windowW)
     const ft = (size: number) => (k > 1 ? setSpText(size) * k : undefined)
     const rowStyles = k > 1 ? createScaledStyles(k) : styles
     const rowHeight = k > 1 ? Math.round(LIST_ITEM_HEIGHT * k * appFontSize) : ITEM_HEIGHT
+    const songNameSize = Math.round(listFontSize)
+    const singerSize = Math.max(Math.round(listFontSize) - 2, 11)
     const isSelected = false
     const isSupported = useAssertApiSupport(item.source)
     const moreButtonRef = useRef<TouchableOpacity>(null)
@@ -253,13 +271,6 @@ export default memo(
             )}
           </View>
           <View style={rowStyles.itemInfo}>
-            <Text
-              color={active ? theme['c-primary-font'] : theme['c-font']}
-              numberOfLines={1}
-              style={ft(15) ? { fontSize: ft(15) } : undefined}
-            >
-              {item.name}
-            </Text>
             <View style={rowStyles.listItemSingle}>
               <Badge>{item.source.toUpperCase()}</Badge>
               {tagInfo.type ? <Badge type={tagInfo.type}>{tagInfo.text}</Badge> : null}
@@ -268,12 +279,28 @@ export default memo(
                 <Badge type="normal">cover</Badge>
               ) : null}
               <Text
-                style={[rowStyles.listItemSingleText, ft(11) ? { fontSize: ft(11) } : undefined]}
-                size={11}
+                style={[
+                  rowStyles.listItemSingleText,
+                  ft(singerSize) ? { fontSize: ft(singerSize) } : undefined,
+                ]}
+                size={singerSize}
                 color={active ? theme['c-primary-alpha-200'] : theme['c-font-label']}
                 numberOfLines={1}
               >
                 {singer}
+              </Text>
+            </View>
+            <View style={rowStyles.listItemNameWrap}>
+              <Text
+                color={active ? theme['c-primary-font'] : theme['c-font']}
+                numberOfLines={1}
+                size={songNameSize}
+                style={[
+                  rowStyles.listItemName,
+                  ft(songNameSize) ? { fontSize: ft(songNameSize) } : undefined,
+                ]}
+              >
+                {item.name}
               </Text>
             </View>
           </View>
@@ -355,10 +382,24 @@ const styles = createStyle({
     flexGrow: 1,
     flexShrink: 1,
     paddingRight: 2,
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   listItemSingle: {
     paddingTop: 3,
     flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 1,
+  },
+  listItemNameWrap: {
+    flexGrow: 1,
+    flexShrink: 1,
+    justifyContent: 'flex-end',
+    alignItems: 'flex-end',
+  },
+  listItemName: {
+    textAlign: 'right',
+    fontWeight: '400',
   },
   listItemSingleText: {
     flexGrow: 0,

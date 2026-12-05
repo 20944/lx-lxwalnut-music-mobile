@@ -67,7 +67,7 @@ const saveViewPrevStateThrottle = throttle((state) => {
   void saveData(viewPrevStateKey, state)
 }, 1000)
 
-export const getFontSize = async () => Math.min((await getData<number>(fontSizeKey)) ?? 1, 1.1)
+export const getFontSize = async () => Math.min(Math.max((await getData<number>(fontSizeKey)) ?? 1, 0.7), 1.4)
 export const saveFontSize = async (size: number) => {
   await saveData(fontSizeKey, size)
 }
