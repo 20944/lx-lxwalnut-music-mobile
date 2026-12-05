@@ -99,19 +99,30 @@ chmod +x ./gradlew
 # CI 上不要继承本地 JDK 路径
 sed -i '/^org.gradle.java.home=/d' gradle.properties
 
+# ABI 可通过环境变量 CI_ABI 指定，默认只编 arm64-v8a（车机/主流安卓通用，最快最省）
+# 例：CI_ABI=arm64-v8a  或  CI_ABI=arm64-v8a,armeabi-v7a  或  CI_ABI=all
+CI_ABI="${CI_ABI:-arm64-v8a}"
+ABI_ARG=()
+if [ "$CI_ABI" != "all" ]; then
+  echo "目标架构：$CI_ABI"
+  ABI_ARG=("-PreactNativeArchitectures=$CI_ABI")
+else
+  echo "目标架构：全部（gradle.properties 默认）"
+fi
+
 if [ "$MODE" = "release" ]; then
   : "${MYAPP_UPLOAD_STORE_FILE:?缺少 MYAPP_UPLOAD_STORE_FILE}"
   : "${MYAPP_UPLOAD_STORE_PASSWORD:?缺少 MYAPP_UPLOAD_STORE_PASSWORD}"
   : "${MYAPP_UPLOAD_KEY_ALIAS:?缺少 MYAPP_UPLOAD_KEY_ALIAS}"
   : "${MYAPP_UPLOAD_KEY_PASSWORD:?缺少 MYAPP_UPLOAD_KEY_PASSWORD}"
-  ./gradlew assembleRelease \
+  ./gradlew assembleRelease "${ABI_ARG[@]}" \
     -PMYAPP_UPLOAD_STORE_FILE="$MYAPP_UPLOAD_STORE_FILE" \
     -PMYAPP_UPLOAD_STORE_PASSWORD="$MYAPP_UPLOAD_STORE_PASSWORD" \
     -PMYAPP_UPLOAD_KEY_ALIAS="$MYAPP_UPLOAD_KEY_ALIAS" \
     -PMYAPP_UPLOAD_KEY_PASSWORD="$MYAPP_UPLOAD_KEY_PASSWORD"
 else
   # debug 签名用内置 debug keystore，无需密钥
-  ./gradlew assembleDebug
+  ./gradlew assembleDebug "${ABI_ARG[@]}"
 fi
 
 # ---------- 6. 输出产物 ----------
