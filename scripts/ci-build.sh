@@ -45,18 +45,24 @@ fi
 
 # ---------- 0. 基础工具 ----------
 log "检查基础工具"
+# ca-certificates 必须始终确保：curl/wget 访问 dl.google.com、npmmirror.com 依赖它，
+# 而通用镜像（如 ubuntu:22.04）可能已带 curl 却没装 ca-certificates，漏装会导致下载直接失败。
 need_pkgs=()
 for c in wget unzip curl git; do
   command -v "$c" >/dev/null 2>&1 || need_pkgs+=("$c")
 done
+if [ ! -f /etc/ssl/certs/ca-certificates.crt ]; then
+  need_pkgs+=("ca-certificates")
+fi
+
 if [ ${#need_pkgs[@]} -gt 0 ]; then
-  echo "缺少工具：${need_pkgs[*]}，尝试用包管理器安装"
+  echo "需要安装：${need_pkgs[*]}"
   if command -v apt-get >/dev/null 2>&1; then
     apt-get update -qq
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-      "${need_pkgs[@]}" ca-certificates
+      "${need_pkgs[@]}"
   elif command -v apk >/dev/null 2>&1; then
-    apk add --no-cache "${need_pkgs[@]}" ca-certificates
+    apk add --no-cache "${need_pkgs[@]}"
   else
     echo "无法自动安装 ${need_pkgs[*]}，请手动预置到镜像" >&2
     exit 1
@@ -76,7 +82,11 @@ if ! command -v node >/dev/null 2>&1; then
     *) echo "不支持的架构：$ARCH" >&2; exit 1 ;;
   esac
   NODE_TAR="node-v${NODE_VER}-linux-${NODE_ARCH}.tar.xz"
-  curl -fsSL "https://npmmirror.com/mirrors/node/v${NODE_VER}/${NODE_TAR}" -o /tmp/node.tar.xz
+  # 优先用国内镜像，失败则回退官方源
+  if ! curl -fsSL "https://npmmirror.com/mirrors/node/v${NODE_VER}/${NODE_TAR}" -o /tmp/node.tar.xz; then
+    echo "npmmirror 不可用，回退到 nodejs.org"
+    curl -fsSL "https://nodejs.org/dist/v${NODE_VER}/${NODE_TAR}" -o /tmp/node.tar.xz
+  fi
   tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1
   rm -f /tmp/node.tar.xz
 fi
@@ -154,7 +164,12 @@ CI_NPM="${CI_NPM:-https://registry.npmmirror.com}"
 npm config set registry "$CI_NPM"
 echo "npm registry：$CI_NPM"
 if [ -f package-lock.json ]; then
-  npm ci
+  # npmmirror 不可用时回退官方源
+  if ! npm ci; then
+    echo "npmmirror 安装失败，回退到 registry.npmjs.org 重试"
+    npm config set registry https://registry.npmjs.org
+    npm ci
+  fi
 else
   npm install
 fi
