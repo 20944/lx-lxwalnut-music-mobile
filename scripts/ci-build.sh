@@ -2,6 +2,10 @@
 #
 # Gitee Go / 通用 Linux CI 构建脚本
 #
+# 设计为「自举式」：在通用镜像（如 ubuntu / debian）上也能跑，
+# 缺少的基础工具、Node、JDK、Android SDK 会在此脚本内自动安装，
+# 不依赖镜像预先预置任何构建环境。
+#
 # 用法：
 #   1. 调试包（无需签名密钥，用于验证编译是否通过）
 #      bash scripts/ci-build.sh debug
@@ -11,8 +15,9 @@
 #      MYAPP_UPLOAD_KEY_ALIAS=xxx MYAPP_UPLOAD_KEY_PASSWORD=xxx \
 #      bash scripts/ci-build.sh release
 #
-# 依赖环境：Node 18、JDK 21、Android SDK（platform 35 / build-tools 35.0.0）、
-# NDK 26.1.10909125、Gradle 8.8（仓库自带 wrapper）。
+# 可选环境变量：
+#   CI_ABI     目标 CPU 架构，默认 arm64-v8a；all 表示全部（gradle.properties 默认）
+#   CI_NPM     npm registry，默认使用国内镜像加速
 
 set -euo pipefail
 
@@ -22,11 +27,42 @@ cd "$ROOT"
 
 log() { echo -e "\n==== [ci-build] $* ===="; }
 
+# ---------- 0. 基础工具 ----------
+log "检查基础工具"
+need_pkgs=()
+for c in wget unzip curl git; do
+  command -v "$c" >/dev/null 2>&1 || need_pkgs+=("$c")
+done
+if [ ${#need_pkgs[@]} -gt 0 ]; then
+  echo "缺少工具：${need_pkgs[*]}，尝试用包管理器安装"
+  if command -v apt-get >/dev/null 2>&1; then
+    apt-get update -qq
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      "${need_pkgs[@]}" ca-certificates
+  elif command -v apk >/dev/null 2>&1; then
+    apk add --no-cache "${need_pkgs[@]}" ca-certificates
+  else
+    echo "无法自动安装 ${need_pkgs[*]}，请手动预置到镜像" >&2
+    exit 1
+  fi
+fi
+echo "基础工具 OK"
+
 # ---------- 1. Node ----------
 log "检查 Node"
 if ! command -v node >/dev/null 2>&1; then
-  echo "未找到 node，请先安装 Node 18（见 .nvmrc）" >&2
-  exit 1
+  echo "未找到 node，自动安装 Node 18"
+  NODE_VER="18.20.4"
+  ARCH="$(uname -m)"
+  case "$ARCH" in
+    x86_64) NODE_ARCH="x64" ;;
+    aarch64|arm64) NODE_ARCH="arm64" ;;
+    *) echo "不支持的架构：$ARCH" >&2; exit 1 ;;
+  esac
+  NODE_TAR="node-v${NODE_VER}-linux-${NODE_ARCH}.tar.xz"
+  curl -fsSL "https://npmmirror.com/mirrors/node/v${NODE_VER}/${NODE_TAR}" -o /tmp/node.tar.xz
+  tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1
+  rm -f /tmp/node.tar.xz
 fi
 NODE_MAJOR="$(node -p 'process.versions.node.split(".")[0]')"
 if [ "$NODE_MAJOR" -lt 18 ]; then
@@ -38,31 +74,42 @@ echo "Node $(node -v) OK"
 # ---------- 2. JDK ----------
 log "检查 JDK"
 if ! command -v java >/dev/null 2>&1; then
-  echo "未找到 java，请先安装 JDK 21" >&2
-  exit 1
+  echo "未找到 java，自动安装 JDK 21"
+  if command -v apt-get >/dev/null 2>&1; then
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends openjdk-21-jdk-headless
+    JAVA_HOME="${JAVA_HOME:-$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")}"
+  elif command -v apk >/dev/null 2>&1; then
+    apk add --no-cache openjdk21-jdk-headless
+    JAVA_HOME="${JAVA_HOME:-/usr/lib/jvm/java-21-openjdk}"
+  else
+    echo "无法自动安装 JDK，请手动预置" >&2
+    exit 1
+  fi
+  export JAVA_HOME
+  export PATH="$JAVA_HOME/bin:$PATH"
 fi
 JAVA_MAJOR="$(java -XshowSettings:properties -version 2>&1 | awk -F'= *' '/java.specification.version/{print $2; exit}')"
 if [ "${JAVA_MAJOR%%.*}" -lt 21 ]; then
   echo "需要 JDK >= 21，当前 $JAVA_MAJOR" >&2
   exit 1
 fi
-echo "JDK $JAVA_MAJOR OK"
+echo "JDK $JAVA_MAJOR OK（JAVA_HOME=$JAVA_HOME）"
 
 # ---------- 3. Android SDK ----------
 log "检查 Android SDK"
-ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
+ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/android-sdk}}"
 export ANDROID_HOME
+export ANDROID_SDK_ROOT="$ANDROID_HOME"
 
-if [ ! -d "$ANDROID_HOME" ] || [ ! -d "$ANDROID_HOME/cmdline-tools" ]; then
+if [ ! -d "$ANDROID_HOME/cmdline-tools" ]; then
   echo "未检测到 Android SDK，开始安装到 $ANDROID_HOME"
   CMDLINE_TOOLS="$ANDROID_HOME/cmdline-tools/latest"
   mkdir -p "$(dirname "$CMDLINE_TOOLS")"
-  TMP_ZIP="$(mktemp -t android-cmdtools-XXXX.zip)"
-  wget -q -O "$TMP_ZIP" \
-    "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
-  unzip -q "$TMP_ZIP" -d "$ANDROID_HOME/cmdline-tools"
+  CMDLINE_ZIP="commandlinetools-linux-11076708_latest.zip"
+  curl -fsSL "https://dl.google.com/android/repository/${CMDLINE_ZIP}" -o /tmp/${CMDLINE_ZIP}
+  unzip -q /tmp/${CMDLINE_ZIP} -d "$ANDROID_HOME/cmdline-tools"
   mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$CMDLINE_TOOLS"
-  rm -f "$TMP_ZIP"
+  rm -f /tmp/${CMDLINE_ZIP}
 fi
 
 SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
@@ -70,11 +117,11 @@ if [ ! -x "$SDKMANAGER" ]; then
   echo "sdkmanager 不可用：$SDKMANAGER" >&2
   exit 1
 fi
+export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
 
-# NDK 与构建工具按需补齐（已装则跳过）
 log "安装 Android SDK 组件（platform-35 / build-tools 35.0.0 / NDK 26.1.10909125）"
-"$SDKMANAGER" --licenses >/dev/null 2>&1 || true
-for pkg in "platforms;android-35" "build-tools;35.0.0" "ndk;26.1.10909125"; do
+yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+for pkg in "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;26.1.10909125"; do
   if ! "$SDKMANAGER" --list_installed 2>/dev/null | grep -q "$pkg"; then
     echo "安装 $pkg ..."
     "$SDKMANAGER" "$pkg"
@@ -83,8 +130,14 @@ for pkg in "platforms;android-35" "build-tools;35.0.0" "ndk;26.1.10909125"; do
   fi
 done
 
+# local.properties 指向 SDK，避免 Gradle 找不到 SDK
+printf 'sdk.dir=%s\n' "$ANDROID_HOME" > "$ROOT/android/local.properties"
+
 # ---------- 4. npm 依赖 ----------
 log "安装 npm 依赖（npm ci，会执行 postinstall patch 脚本）"
+CI_NPM="${CI_NPM:-https://registry.npmmirror.com}"
+npm config set registry "$CI_NPM"
+echo "npm registry：$CI_NPM"
 if [ -f package-lock.json ]; then
   npm ci
 else
