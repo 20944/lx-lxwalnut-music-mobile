@@ -53,6 +53,15 @@ export default (setting: any): Partial<LX.AppSetting> => {
   if (typeof setting['common.hideStatusBar'] !== 'boolean') {
     setting['common.hideStatusBar'] = setting['common.hideNavigationBar'] === true
   }
+  // 列表字号为新增设置项，旧配置没有该键或值越界时回落到默认 17
+  if (
+    typeof setting['common.listFontSize'] !== 'number' ||
+    !Number.isFinite(setting['common.listFontSize']) ||
+    setting['common.listFontSize'] < 13 ||
+    setting['common.listFontSize'] > 28
+  ) {
+    setting['common.listFontSize'] = 17
+  }
 
   return setting
 }

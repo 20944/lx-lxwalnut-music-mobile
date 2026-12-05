@@ -2,6 +2,7 @@ import { Dimensions, StatusBar } from 'react-native'
 import { getWindowSize as getWindowSizeRaw } from './nativeModules/utils'
 
 import commonAction from '@/store/common/action'
+import settingState from '@/store/setting/state'
 
 export const HORIZONTAL_RATIO = 1.2
 
@@ -55,9 +56,18 @@ export const windowSizeTools = {
     } else {
       const window = Dimensions.get('window')
       // log.info('Dimensions window size', window)
+      /*
+       * 全屏（隐藏状态栏）时不再把状态栏高度补回窗口高度，否则内容区仍按
+       * 带状态栏的尺寸布局，车机上整体高度不会收缩。
+       */
+      const keepStatusBarHeight =
+        settingState.setting['common.hideStatusBar'] !== true &&
+        settingState.setting['common.alwaysKeepStatusbarHeight'] !== false
       this.size = {
         width: Math.round(window.width),
-        height: Math.round(window.height) + (StatusBar.currentHeight ?? 0),
+        height:
+          Math.round(window.height) +
+          (keepStatusBarHeight ? (StatusBar.currentHeight ?? 0) : 0),
       }
     }
     return size
