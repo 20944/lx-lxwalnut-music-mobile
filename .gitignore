@@ -168,3 +168,6 @@ android/app/Walnut.jks
 /*.tmp
 *.orig
 *.rej
+
+# CI 构建缓存目录（Gitee Go 缓存落盘位置）
+.ci-cache/

@@ -27,6 +27,22 @@ cd "$ROOT"
 
 log() { echo -e "\n==== [ci-build] $* ===="; }
 
+# ---------- 缓存目录 ----------
+# Gitee Go 的「构建缓存」会把指定路径打包到 S3，下次运行前解压回来。
+# 这里把所有可复用内容集中到仓库内的 .ci-cache/，便于在流水线里只填一个缓存路径。
+# 注意：Gitee Go 只在构建成功时才更新缓存。
+CACHE_DIR="$ROOT/.ci-cache"
+export ANDROID_HOME="$CACHE_DIR/android-sdk"
+export ANDROID_SDK_ROOT="$ANDROID_HOME"
+export GRADLE_USER_HOME="$CACHE_DIR/gradle"
+export npm_config_cache="$CACHE_DIR/npm"
+mkdir -p "$ANDROID_HOME" "$GRADLE_USER_HOME" "$npm_config_cache"
+
+log "缓存目录：$CACHE_DIR"
+if [ -d "$ANDROID_HOME/cmdline-tools" ]; then
+  echo "检测到已有 Android SDK 缓存，跳过重复下载"
+fi
+
 # ---------- 0. 基础工具 ----------
 log "检查基础工具"
 need_pkgs=()
@@ -97,10 +113,7 @@ echo "JDK $JAVA_MAJOR OK（JAVA_HOME=$JAVA_HOME）"
 
 # ---------- 3. Android SDK ----------
 log "检查 Android SDK"
-ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/android-sdk}}"
-export ANDROID_HOME
-export ANDROID_SDK_ROOT="$ANDROID_HOME"
-
+# ANDROID_HOME 已在缓存段设为 $CACHE_DIR/android-sdk，随缓存复用
 if [ ! -d "$ANDROID_HOME/cmdline-tools" ]; then
   echo "未检测到 Android SDK，开始安装到 $ANDROID_HOME"
   CMDLINE_TOOLS="$ANDROID_HOME/cmdline-tools/latest"
@@ -110,6 +123,8 @@ if [ ! -d "$ANDROID_HOME/cmdline-tools" ]; then
   unzip -q /tmp/${CMDLINE_ZIP} -d "$ANDROID_HOME/cmdline-tools"
   mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$CMDLINE_TOOLS"
   rm -f /tmp/${CMDLINE_ZIP}
+else
+  echo "使用缓存的 Android SDK：$ANDROID_HOME"
 fi
 
 SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
@@ -119,14 +134,14 @@ if [ ! -x "$SDKMANAGER" ]; then
 fi
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
 
-log "安装 Android SDK 组件（platform-35 / build-tools 35.0.0 / NDK 26.1.10909125）"
+log "检查 Android SDK 组件（platform-35 / build-tools 35.0.0 / NDK 26.1.10909125）"
 yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
 for pkg in "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;26.1.10909125"; do
   if ! "$SDKMANAGER" --list_installed 2>/dev/null | grep -q "$pkg"; then
     echo "安装 $pkg ..."
     "$SDKMANAGER" "$pkg"
   else
-    echo "$pkg 已安装"
+    echo "$pkg 已安装（命中缓存）"
   fi
 done
 
