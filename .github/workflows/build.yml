@@ -57,7 +57,8 @@ jobs:
           cd android
           chmod +x ./gradlew
           sed -i '/^org.gradle.java.home=/d' gradle.properties
-          ./gradlew assembleDebug -PreactNativeArchitectures=arm64-v8a --no-daemon
+          # embedBundle=true 让 debug 包内嵌 JS bundle，安装后无需 Metro 即可运行
+          ./gradlew assembleDebug -PreactNativeArchitectures=arm64-v8a -PembedBundle=true --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
@@ -120,7 +121,7 @@ jobs:
           cd android
           chmod +x ./gradlew
           sed -i '/^org.gradle.java.home=/d' gradle.properties
-          ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon \
+          ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a -PembedBundle=true --no-daemon \
             -PMYAPP_UPLOAD_STORE_FILE=lxwalnut-release.keystore \
             -PMYAPP_UPLOAD_STORE_PASSWORD='${{ secrets.MYAPP_UPLOAD_STORE_PASSWORD }}' \
             -PMYAPP_UPLOAD_KEY_ALIAS='${{ secrets.MYAPP_UPLOAD_KEY_ALIAS }}' \
