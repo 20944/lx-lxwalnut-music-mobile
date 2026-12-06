@@ -1,0 +1,177 @@
+# 列表排版：歌名与歌手同一行、歌名右对齐
+--- a/src/components/OnlineList/ListItem.tsx	2026-11-28 15:38:03.000000000 +0800
++++ b/src/components/OnlineList/ListItem.tsx	2026-12-06 21:27:02.426276393 +0800
+@@ -6,6 +6,7 @@
+ import { useI18n } from '@/lang'
+ import { useTheme } from '@/store/theme/hook'
+ import { useFontSize } from '@/store/common/hook'
++import { useSettingValue } from '@/store/setting/hook'
+ import { getPageScale, scaleSizeH, setSpText } from '@/utils/pixelRatio'
+ import { useWindowSize } from '@/utils/hooks'
+ import { LIST_ITEM_HEIGHT } from '@/config/constant'
+@@ -66,9 +67,27 @@
+     itemInfo: {
+       flexGrow: 1,
+       flexShrink: 1,
++      flexDirection: 'row',
++      alignItems: 'center',
+       paddingLeft: Math.round(2 * k),
+       paddingRight: Math.round(2 * k),
+     },
++    // 左侧：歌手与音质标签
++    listItemMeta: {
++      flexGrow: 0,
++      flexShrink: 1,
++      flexDirection: 'row',
++      alignItems: 'center',
++    },
++    // 右侧：歌名，占满剩余空间并右对齐
++    listItemNameWrap: {
++      flexGrow: 1,
++      flexShrink: 1,
++      paddingLeft: Math.round(6 * k),
++    },
++    listItemName: {
++      textAlign: 'right',
++    },
+     listItemSingle: {
+       paddingTop: Math.round(2 * k),
+       flexDirection: 'row',
+@@ -163,8 +182,16 @@
+     const theme = useTheme()
+     const { width: windowW } = useWindowSize()
+     const appFontSize = useFontSize()
++    const listFontSize = useSettingValue('common.listFontSize')
++    // 列表字号基准 17，按比例缩放列表内文字
++    const listScale = Math.max(listFontSize / 17, 0.75)
+     const k = getPageScale(windowW)
+-    const ft = (size: number) => (k > 1 ? setSpText(size) * k : undefined)
++    // 列表字号与全局字号叠加；k>1 时额外做页面缩放
++    const ft = (size: number) => {
++      const scaled = size * listScale
++      if (k > 1) return setSpText(size) * k * listScale
++      return Math.abs(listScale - 1) < 0.001 ? undefined : scaled
++    }
+     const rowStyles = k > 1 ? createScaledStyles(k) : styles
+     const rowHeight =
+       height ?? (k > 1 ? Math.round(LIST_ITEM_HEIGHT * k * appFontSize) : ITEM_HEIGHT)
+@@ -266,14 +293,7 @@
+             )}
+           </View>
+           <View style={rowStyles.itemInfo}>
+-            <Text
+-              numberOfLines={1}
+-              color={isPlaying ? theme['c-primary-font'] : theme['c-font']}
+-              style={ft(15) ? { fontSize: ft(15) } : undefined}
+-            >
+-              {item.name}
+-            </Text>
+-            <View style={rowStyles.listItemSingle}>
++            <View style={rowStyles.listItemMeta}>
+               {showSource ? <Badge type="tertiary">{item.source.toUpperCase()}</Badge> : null}
+               {tagInfo.type ? <Badge type={tagInfo.type}>{tagInfo.text}</Badge> : null}
+               {item.source === 'wy' && meta.originCoverType === 2 ? (
+@@ -292,6 +312,18 @@
+                 {singer}
+               </Text>
+             </View>
++            <View style={rowStyles.listItemNameWrap}>
++              <Text
++                numberOfLines={1}
++                color={isPlaying ? theme['c-primary-font'] : theme['c-font']}
++                style={[
++                  rowStyles.listItemName,
++                  ft(15) ? { fontSize: ft(15) } : undefined,
++                ]}
++              >
++                {item.name}
++              </Text>
++            </View>
+           </View>
+           <Text
+             size={11}
+--- a/src/screens/Home/Views/Mylist/MusicList/ListItem.tsx	2026-11-28 15:38:03.000000000 +0800
++++ b/src/screens/Home/Views/Mylist/MusicList/ListItem.tsx	2026-12-06 21:27:02.426276393 +0800
+@@ -5,6 +5,7 @@
+ import { createStyle, type RowInfo } from '@/utils/tools'
+ import { useTheme } from '@/store/theme/hook'
+ import { useFontSize } from '@/store/common/hook'
++import { useSettingValue } from '@/store/setting/hook'
+ import { useAssertApiSupport } from '@/store/common/hook'
+ import { getPageScale, scaleSizeH, setSpText } from '@/utils/pixelRatio'
+ import { useWindowSize } from '@/utils/hooks'
+@@ -159,8 +160,16 @@
+     const theme = useTheme()
+     const { width: windowW } = useWindowSize()
+     const appFontSize = useFontSize()
++    const listFontSize = useSettingValue('common.listFontSize')
++    // 列表字号基准 17，按比例缩放列表内文字
++    const listScale = Math.max(listFontSize / 17, 0.75)
+     const k = getPageScale(windowW)
+-    const ft = (size: number) => (k > 1 ? setSpText(size) * k : undefined)
++    // 列表字号与全局字号叠加；k>1 时额外做页面缩放
++    const ft = (size: number) => {
++      const scaled = size * listScale
++      if (k > 1) return setSpText(size) * k * listScale
++      return Math.abs(listScale - 1) < 0.001 ? undefined : scaled
++    }
+     const rowStyles = k > 1 ? createScaledStyles(k) : styles
+     const rowHeight = k > 1 ? Math.round(LIST_ITEM_HEIGHT * k * appFontSize) : ITEM_HEIGHT
+     const isSelected = false
+@@ -253,14 +262,7 @@
+             )}
+           </View>
+           <View style={rowStyles.itemInfo}>
+-            <Text
+-              color={active ? theme['c-primary-font'] : theme['c-font']}
+-              numberOfLines={1}
+-              style={ft(15) ? { fontSize: ft(15) } : undefined}
+-            >
+-              {item.name}
+-            </Text>
+-            <View style={rowStyles.listItemSingle}>
++            <View style={rowStyles.listItemMeta}>
+               <Badge>{item.source.toUpperCase()}</Badge>
+               {tagInfo.type ? <Badge type={tagInfo.type}>{tagInfo.text}</Badge> : null}
+               {item.source === 'wy' &&
+@@ -276,6 +278,15 @@
+                 {singer}
+               </Text>
+             </View>
++            <View style={rowStyles.listItemNameWrap}>
++              <Text
++                color={active ? theme['c-primary-font'] : theme['c-font']}
++                numberOfLines={1}
++                style={[rowStyles.listItemName, ft(15) ? { fontSize: ft(15) } : undefined]}
++              >
++                {item.name}
++              </Text>
++            </View>
+           </View>
+           <Text
+             size={11}
+@@ -354,8 +365,24 @@
+   itemInfo: {
+     flexGrow: 1,
+     flexShrink: 1,
++    flexDirection: 'row',
++    alignItems: 'center',
+     paddingRight: 2,
+   },
++  listItemMeta: {
++    flexGrow: 0,
++    flexShrink: 1,
++    flexDirection: 'row',
++    alignItems: 'center',
++  },
++  listItemNameWrap: {
++    flexGrow: 1,
++    flexShrink: 1,
++    paddingLeft: 6,
++  },
++  listItemName: {
++    textAlign: 'right',
++  },
+   listItemSingle: {
+     paddingTop: 3,
+     flexDirection: 'row',

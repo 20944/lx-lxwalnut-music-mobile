@@ -1,0 +1,315 @@
+# 字体设置：全局字号改滑块、新增列表字号滑块并实时生效
+--- a/src/screens/Home/Views/Setting/settings/Basic/FontSize.tsx	2026-11-28 15:38:03.000000000 +0800
++++ b/src/screens/Home/Views/Setting/settings/Basic/FontSize.tsx	2026-12-06 21:20:44.726276537 +0800
+@@ -1,49 +1,62 @@
+-import { memo, useMemo } from 'react'
++import { memo, useCallback, useMemo } from 'react'
++import { View, Text } from 'react-native'
+ 
+-import SelectItem from '../../components/SelectItem'
++import Slider from '../../components/Slider'
+ import { useI18n } from '@/lang'
+ import { setFontSize } from '@/core/common'
+ import { useFontSize } from '@/store/common/hook'
++import { useTheme } from '@/store/theme/hook'
++import { createStyle } from '@/utils/tools'
+ 
+-const LIST = [
+-  {
+-    size: 0.8,
+-    name: 'setting_basic_font_size_80',
+-  },
+-  {
+-    size: 0.9,
+-    name: 'setting_basic_font_size_90',
+-  },
+-  {
+-    size: 1,
+-    name: 'setting_basic_font_size_100',
+-  },
+-  {
+-    size: 1.1,
+-    name: 'setting_basic_font_size_110',
+-  },
+-] as const
+-
+-type SIZE_TYPE = (typeof LIST)[number]['size']
++const MIN = 0.7
++const MAX = 1.4
++const STEP = 0.05
+ 
+ export default memo(({ last = false }: { last?: boolean }) => {
+   const t = useI18n()
+   const fontSize = useFontSize()
++  const theme = useTheme()
+ 
+-  const options = useMemo(
+-    () => LIST.map((item) => ({ id: String(item.size), label: t(item.name) })),
+-    [t]
+-  )
++  const percent = useMemo(() => `${Math.round(fontSize * 100)}%`, [fontSize])
++
++  const handleComplete = useCallback((value: number) => {
++    setFontSize(Math.round(value / STEP) * STEP)
++  }, [])
+ 
+   return (
+-    <SelectItem
+-      label={t('setting_basic_font_size')}
+-      options={options}
+-      activeId={String(fontSize)}
+-      onSelect={(id) => {
+-        setFontSize(Number(id) as SIZE_TYPE)
+-      }}
+-      last={last}
+-    />
++    <View style={styles.row}>
++      <Text style={[styles.label, { color: theme['c-font'] }]} numberOfLines={1}>
++        {t('setting_basic_font_size')}
++      </Text>
++      <Slider
++        value={fontSize}
++        minimumValue={MIN}
++        maximumValue={MAX}
++        step={STEP}
++        onSlidingComplete={handleComplete}
++      />
++      <Text style={[styles.value, { color: theme['c-font-label'] }]}>{percent}</Text>
++    </View>
+   )
+ })
++
++const styles = createStyle({
++  row: {
++    flexDirection: 'row',
++    alignItems: 'center',
++    paddingLeft: 15,
++    paddingRight: 15,
++    minHeight: 48,
++  },
++  label: {
++    fontSize: 14,
++    flexShrink: 0,
++    marginRight: 10,
++  },
++  value: {
++    fontSize: 13,
++    width: 46,
++    textAlign: 'right',
++    flexShrink: 0,
++  },
++})
+--- /dev/null	1970-01-01 08:00:00.143999999 +0800
++++ b/src/screens/Home/Views/Setting/settings/Basic/ListFontSize.tsx	2026-12-06 21:20:44.726276537 +0800
+@@ -0,0 +1,62 @@
++import { memo, useCallback, useMemo } from 'react'
++import { View, Text } from 'react-native'
++
++import Slider from '../../components/Slider'
++import { useI18n } from '@/lang'
++import { useSettingValue } from '@/store/setting/hook'
++import settingAction from '@/store/setting/action'
++import { useTheme } from '@/store/theme/hook'
++import { createStyle } from '@/utils/tools'
++
++const MIN = 13
++const MAX = 28
++const STEP = 1
++
++export default memo(({ last = false }: { last?: boolean }) => {
++  const t = useI18n()
++  const theme = useTheme()
++  const listFontSize = useSettingValue('common.listFontSize')
++
++  const display = useMemo(() => String(Math.round(listFontSize)), [listFontSize])
++
++  const handleComplete = useCallback((value: number) => {
++    settingAction.updateSetting({ 'common.listFontSize': Math.round(value) })
++  }, [])
++
++  return (
++    <View style={styles.row}>
++      <Text style={[styles.label, { color: theme['c-font'] }]} numberOfLines={1}>
++        {t('setting_basic_list_font_size')}
++      </Text>
++      <Slider
++        value={listFontSize}
++        minimumValue={MIN}
++        maximumValue={MAX}
++        step={STEP}
++        onSlidingComplete={handleComplete}
++      />
++      <Text style={[styles.value, { color: theme['c-font-label'] }]}>{display}</Text>
++    </View>
++  )
++})
++
++const styles = createStyle({
++  row: {
++    flexDirection: 'row',
++    alignItems: 'center',
++    paddingLeft: 15,
++    paddingRight: 15,
++    minHeight: 48,
++  },
++  label: {
++    fontSize: 14,
++    flexShrink: 0,
++    marginRight: 10,
++  },
++  value: {
++    fontSize: 13,
++    width: 46,
++    textAlign: 'right',
++    flexShrink: 0,
++  },
++})
+--- a/src/screens/Home/Views/Setting/settings/Basic/index.tsx	2026-11-28 15:38:03.000000000 +0800
++++ b/src/screens/Home/Views/Setting/settings/Basic/index.tsx	2026-12-06 21:26:14.342276412 +0800
+@@ -4,6 +4,7 @@
+ import SubSectionHeading from '../../components/SubSectionHeading'
+ import Language from './Language'
+ import FontSize from './FontSize'
++import ListFontSize from './ListFontSize'
+ import ShareType from './ShareType'
+ import SplitLeaderboard from './SplitLeaderboard'
+ import IsAlwaysKeepStatusbarHeight from './IsAlwaysKeepStatusbarHeight'
+@@ -37,6 +38,7 @@
+         <DrawerLayoutPosition />
+         <SidebarDisplay />
+         <FontSize />
++        <ListFontSize />
+         <SubSectionHeading title={t('setting_online_platform_visibility')} />
+         <OnlinePlatformVisibility />
+       </Section>
+--- a/src/config/defaultSetting.ts	2026-11-28 15:38:03.000000000 +0800
++++ b/src/config/defaultSetting.ts	2026-12-06 21:20:44.770276537 +0800
+@@ -49,6 +49,7 @@
+   'common.alwaysKeepStatusbarHeight': true,
+   'common.lockLandscape': false,
+   'common.hideNavigationBar': false,
++  'common.listFontSize': 17,
+   'common.hideStatusBar': false,
+   'common.isEnableLog': false,
+   'common.isEnableAccountLog': false,
+--- a/src/config/migrateSetting.ts	2026-11-28 15:38:03.000000000 +0800
++++ b/src/config/migrateSetting.ts	2026-12-06 21:27:13.690276389 +0800
+@@ -53,6 +53,11 @@
+   if (typeof setting['common.hideStatusBar'] !== 'boolean') {
+     setting['common.hideStatusBar'] = setting['common.hideNavigationBar'] === true
+   }
++  // 列表字号：缺失或越界时回落到默认值 17
++  {
++    const v = Number(setting['common.listFontSize'])
++    if (!Number.isFinite(v) || v < 13 || v > 28) setting['common.listFontSize'] = 17
++  }
+ 
+   return setting
+ }
+--- a/src/core/settingSearchIndex.ts	2026-11-28 15:38:03.000000000 +0800
++++ b/src/core/settingSearchIndex.ts	2026-12-06 21:27:17.346276388 +0800
+@@ -83,6 +83,9 @@
+   setting_basic_drawer_layout_position_left: 'basic',
+   setting_basic_drawer_layout_position_right: 'basic',
+   setting_basic_font_size: 'basic',
++  setting_basic_font_size_desc: 'basic',
++  setting_basic_list_font_size: 'basic',
++  setting_basic_list_font_size_desc: 'basic',
+   setting_basic_font_size_100: 'basic',
+   setting_basic_font_size_110: 'basic',
+   setting_basic_font_size_80: 'basic',
+--- a/src/types/app_setting.d.ts	2026-11-28 15:38:03.000000000 +0800
++++ b/src/types/app_setting.d.ts	2026-12-06 21:20:44.774276537 +0800
+@@ -111,6 +111,7 @@
+       'common.lockLandscape': boolean
+ 
+       'common.hideNavigationBar': boolean
++      'common.listFontSize': number
+       'common.hideStatusBar': boolean
+ 
+       'playStats.minListenSeconds': number
+--- a/src/utils/data.ts	2026-11-28 15:38:03.000000000 +0800
++++ b/src/utils/data.ts	2026-12-06 21:20:44.774276537 +0800
+@@ -67,7 +67,8 @@
+   void saveData(viewPrevStateKey, state)
+ }, 1000)
+ 
+-export const getFontSize = async () => Math.min((await getData<number>(fontSizeKey)) ?? 1, 1.1)
++export const getFontSize = async () =>
++  Math.min(Math.max((await getData<number>(fontSizeKey)) ?? 1, 0.7), 1.4)
+ export const saveFontSize = async (size: number) => {
+   await saveData(fontSizeKey, size)
+ }
+--- a/src/components/common/Text.tsx	2026-11-28 15:38:03.000000000 +0800
++++ b/src/components/common/Text.tsx	2026-12-06 21:26:47.882276399 +0800
+@@ -8,6 +8,7 @@
+   type TextStyle,
+ } from 'react-native'
+ import { useTextShadow, useTheme } from '@/store/theme/hook'
++import { useFontSize } from '@/store/common/hook'
+ import { setSpText } from '@/utils/pixelRatio'
+ import { useAnimateColor } from '@/utils/hooks/useAnimateColor'
+ import { DEFAULT_DURATION, useAnimateNumber } from '@/utils/hooks/useAnimateNumber'
+@@ -28,6 +29,8 @@
+   const theme = useTheme()
+   const textShadow = useTextShadow()
+   const customFontFamily = useCustomFontFamily()
++  // 订阅全局字号，滑块调整后立即重算，不需要重启
++  useFontSize()
+   style = StyleSheet.compose(
+     textShadow
+       ? {
+@@ -77,6 +80,7 @@
+   const theme = useTheme()
+   const textShadow = useTextShadow()
+   const customFontFamily = useCustomFontFamily()
++  useFontSize()
+ 
+   const [animColor] = useAnimateColor(_color ?? theme['c-font'], animate)
+   const [animOpacity] = useAnimateNumber(_opacity ?? 1, DEFAULT_DURATION, false, animate)
+--- a/src/lang/zh-cn.json	2026-11-28 15:38:03.000000000 +0800
++++ b/src/lang/zh-cn.json	2026-12-06 21:26:14.346276412 +0800
+@@ -364,7 +364,7 @@
+   "setting_basic_drawer_layout_position": "导航、收藏列表弹出方向",
+   "setting_basic_drawer_layout_position_left": "左侧",
+   "setting_basic_drawer_layout_position_right": "右侧",
+-  "setting_basic_font_size": "字体大小设置（重启后生效）",
++  "setting_basic_font_size": "全局字体大小",
+   "setting_basic_font_size_100": "标准",
+   "setting_basic_font_size_110": "大",
+   "setting_basic_font_size_80": "较小",
+@@ -1303,5 +1303,8 @@
+   "uncollect": "取消收藏",
+   "playlist_name_label": "歌单名称",
+   "recommend_stream_load_more": "加载更多",
+-  "recommend_stream_no_more": "没有更多了"
+-}
++  "recommend_stream_no_more": "没有更多了",
++  "setting_basic_font_size_desc": "调整应用内所有文字的整体缩放比例",
++  "setting_basic_list_font_size": "列表字体大小",
++  "setting_basic_list_font_size_desc": "调整歌曲列表中歌名与歌手的字号"
++}
+\ No newline at end of file
+--- a/src/lang/zh-tw.json	2026-11-28 15:38:03.000000000 +0800
++++ b/src/lang/zh-tw.json	2026-12-06 21:26:14.362276412 +0800
+@@ -364,7 +364,7 @@
+   "setting_basic_drawer_layout_position": "導航、收藏清單彈出方向",
+   "setting_basic_drawer_layout_position_left": "左側",
+   "setting_basic_drawer_layout_position_right": "右側",
+-  "setting_basic_font_size": "字體大小設定（重啟後生效）",
++  "setting_basic_font_size": "全域字體大小",
+   "setting_basic_font_size_100": "標準",
+   "setting_basic_font_size_110": "大",
+   "setting_basic_font_size_80": "較小",
+@@ -1301,5 +1301,8 @@
+   "uncollect": "取消收藏",
+   "playlist_name_label": "歌單名稱",
+   "recommend_stream_load_more": "載入更多",
+-  "recommend_stream_no_more": "沒有更多了"
+-}
++  "recommend_stream_no_more": "沒有更多了",
++  "setting_basic_font_size_desc": "調整應用程式內所有文字的整體縮放比例",
++  "setting_basic_list_font_size": "列表字體大小",
++  "setting_basic_list_font_size_desc": "調整歌曲列表中歌名與歌手的字號"
++}
+\ No newline at end of file
