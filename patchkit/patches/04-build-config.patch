@@ -1,0 +1,36 @@
+# 构建配置：debug 包内嵌 JS bundle、只输出 arm64 单架构
+--- a/android/app/build.gradle	2026-11-28 15:38:03.000000000 +0800
++++ b/android/app/build.gradle	2026-12-06 23:32:52.444066572 +0800
+@@ -26,6 +26,12 @@
+     //   skip the bundling of the JS bundle and the assets. By default is just 'debug'.
+     //   If you add flavors like lite, prod, etc. you'll have to list your debuggableVariants.
+     // debuggableVariants = ["liteDebug", "prodDebug"]
++    //
++    // CI 构建的 debug 包要能直接安装运行，不能依赖开发机上的 Metro。
++    // 传 -PembedBundle=true 时清空该列表，让 debug 变体也把 JS bundle 打进 APK。
++    if (project.hasProperty("embedBundle")) {
++        debuggableVariants = []
++    }
+ 
+     /* Bundling */
+     //   A list containing the node command and its flags. Default is just 'node'.
+@@ -189,7 +195,7 @@
+         abi {
+             reset()
+             enable enableSeparateBuildPerCPUArchitecture
+-            universalApk true  // If true, also generate a universal APK
++            universalApk false  // 只输出单架构包，不额外生成 universal 包
+             include (*reactNativeArchitectures())
+         }
+     }
+--- a/android/gradle.properties	2026-11-28 15:38:03.000000000 +0800
++++ b/android/gradle.properties	2026-12-06 23:32:52.444066572 +0800
+@@ -31,7 +31,7 @@
+ # Use this property to specify which architecture you want to build.
+ # You can also override it from the CLI using
+ # ./gradlew <task> -PreactNativeArchitectures=x86_64
+-reactNativeArchitectures=armeabi-v7a,arm64-v8a,x86,x86_64
++reactNativeArchitectures=arm64-v8a
+ 
+ # Use this property to enable support to the new architecture.
+ # This will allow you to use TurboModules and the Fabric render in
