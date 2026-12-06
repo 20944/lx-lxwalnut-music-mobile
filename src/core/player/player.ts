@@ -46,7 +46,7 @@ import { isOneDriveMusicInfo } from '@/core/oneDrive/utils'
 import { startPreload } from './preload'
 import { getOfflineCachedUrl, recordOfflineUrl } from './offlineUrlMap'
 import { isCached } from '@/plugins/player/utils'
-import { preloadLog } from '@/utils/preloadLog'
+import { preloadLog } from '@/utils/log'
 
 import BackgroundTimer from 'react-native-background-timer'
 import { checkIgnoringBatteryOptimization, checkNotificationPermission } from '@/utils/tools'

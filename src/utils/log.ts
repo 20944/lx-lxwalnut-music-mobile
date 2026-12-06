@@ -298,6 +298,12 @@ export const createLog = (source: LogSource, tag = DEFAULT_TAG): LogWriter => ({
 
 export const log = createLog(LOG_SOURCE.APP)
 
+// 预加载流程专用日志，供 player/preload 使用
+export const preloadLog = createLog(LOG_SOURCE.PRELOAD)
+
+// 搜索流程专用日志，供 core/search 使用
+export const searchLog = createLog(LOG_SOURCE.SEARCH)
+
 export const crashLog = (...msgs: unknown[]) => {
   logTools.writeLog(
     `${new Date().toLocaleString()} ERROR [${LOG_SOURCE.APP}][CRASH] ${formatLogMessage(msgs)}`
