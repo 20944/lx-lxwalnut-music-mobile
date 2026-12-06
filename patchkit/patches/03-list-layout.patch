@@ -1,0 +1,299 @@
+# 列表排版：歌名歌手同行、歌名右对齐
+diff --git a/src/components/OnlineList/List.tsx b/src/components/OnlineList/List.tsx
+index a866070..4a13f2f 100644
+--- a/src/components/OnlineList/List.tsx
++++ b/src/components/OnlineList/List.tsx
+@@ -30,6 +30,7 @@ import RowCard, { ROW_CARD } from '@/components/common/RowCard'
+ import { useWindowSize } from '@/utils/hooks'
+ import { getPageScale } from '@/utils/pixelRatio'
+ import { useFontSize } from '@/store/common/hook'
++import { useSettingValue } from '@/store/setting/hook'
+ import { LIST_ITEM_HEIGHT } from '@/config/constant'
+ import { SELECTION_BAR_HEIGHT } from '@/components/Selection/SelectionBar'
+ import { useI18n } from '@/lang'
+@@ -118,11 +119,18 @@ const List = forwardRef<ListType, ListProps>(
+     const bottomSafePadding = useBottomPlayerSafePadding()
+     const { width: windowW } = useWindowSize()
+     const appFontSize = useFontSize()
++    const listFontSize = useSettingValue('common.listFontSize')
+     const pageScale = getPageScale(windowW)
+     const isCard = variant === 'card'
++    /*
++     * 行高随列表字号自适应：默认 17px 对应原 70 基线，字号放大时同步撑高，
++     * 避免歌名歌手被裁切；缩小到 13px 时行高不低于基线的 88%。
++     */
++    const listFontScale = Math.max(listFontSize / 17, 0.88)
+     const rowHeight =
+-      (pageScale > 1 ? Math.round(LIST_ITEM_HEIGHT * pageScale * appFontSize) : ITEM_HEIGHT) +
+-      (isCard ? CARD_ROW_GAP : 0)
++      (pageScale > 1
++        ? Math.round(LIST_ITEM_HEIGHT * pageScale * appFontSize * listFontScale)
++        : Math.round(ITEM_HEIGHT * listFontScale)) + (isCard ? CARD_ROW_GAP : 0)
+     const flatListRef = useRef<FlatList>(null)
+     const headerHeightRef = useRef(0)
+     const viewportHeightRef = useRef(0)
+diff --git a/src/components/OnlineList/ListItem.tsx b/src/components/OnlineList/ListItem.tsx
+index abba119..1769ec0 100644
+--- a/src/components/OnlineList/ListItem.tsx
++++ b/src/components/OnlineList/ListItem.tsx
+@@ -13,6 +13,7 @@ import { createStyle, type RowInfo } from '@/utils/tools'
+ import Image from '@/components/common/Image'
+ import PlayingIcon from '@/components/common/PlayingIcon'
+ import { useIsWyLiked, useIsTxLiked, useIsKgLiked } from '@/store/user/hook'
++import { useSettingValue } from '@/store/setting/hook'
+ import SelectionCheck from '@/components/Selection/SelectionCheck'
+ import { handleLikeMusic, handleTxLikeMusic, handleKgLikeMusic } from './listAction'
+ 
+@@ -68,11 +69,24 @@ const createScaledStyles = (k: number) =>
+       flexShrink: 1,
+       paddingLeft: Math.round(2 * k),
+       paddingRight: Math.round(2 * k),
++      flexDirection: 'row',
++      alignItems: 'center',
+     },
+     listItemSingle: {
+       paddingTop: Math.round(2 * k),
+       flexDirection: 'row',
+       alignItems: 'center',
++      flexShrink: 1,
++    },
++    listItemNameWrap: {
++      flexGrow: 1,
++      flexShrink: 1,
++      justifyContent: 'flex-end',
++      alignItems: 'flex-end',
++    },
++    listItemName: {
++      textAlign: 'right',
++      fontWeight: '400',
+     },
+     listItemSingleText: {
+       flexGrow: 0,
+@@ -163,9 +177,12 @@ export default memo(
+     const theme = useTheme()
+     const { width: windowW } = useWindowSize()
+     const appFontSize = useFontSize()
++    const listFontSize = useSettingValue('common.listFontSize')
+     const k = getPageScale(windowW)
+     const ft = (size: number) => (k > 1 ? setSpText(size) * k : undefined)
+     const rowStyles = k > 1 ? createScaledStyles(k) : styles
++    const songNameSize = Math.round(listFontSize)
++    const singerSize = Math.max(Math.round(listFontSize) - 2, 11)
+     const rowHeight =
+       height ?? (k > 1 ? Math.round(LIST_ITEM_HEIGHT * k * appFontSize) : ITEM_HEIGHT)
+     const meta = (item.meta ?? {}) as Partial<LX.Music.MusicInfoMeta_online> & Record<string, any>
+@@ -266,13 +283,6 @@ export default memo(
+             )}
+           </View>
+           <View style={rowStyles.itemInfo}>
+-            <Text
+-              numberOfLines={1}
+-              color={isPlaying ? theme['c-primary-font'] : theme['c-font']}
+-              style={ft(15) ? { fontSize: ft(15) } : undefined}
+-            >
+-              {item.name}
+-            </Text>
+             <View style={rowStyles.listItemSingle}>
+               {showSource ? <Badge type="tertiary">{item.source.toUpperCase()}</Badge> : null}
+               {tagInfo.type ? <Badge type={tagInfo.type}>{tagInfo.text}</Badge> : null}
+@@ -284,14 +294,30 @@ export default memo(
+               ) : null}
+               {historySource ? <Badge type="normal">{historySource}</Badge> : null}
+               <Text
+-                style={[rowStyles.listItemSingleText, ft(11) ? { fontSize: ft(11) } : undefined]}
+-                size={11}
++                style={[
++                  rowStyles.listItemSingleText,
++                  ft(singerSize) ? { fontSize: ft(singerSize) } : undefined,
++                ]}
++                size={singerSize}
+                 color={isPlaying ? theme['c-primary-alpha-200'] : theme['c-font-label']}
+                 numberOfLines={1}
+               >
+                 {singer}
+               </Text>
+             </View>
++            <View style={rowStyles.listItemNameWrap}>
++              <Text
++                numberOfLines={1}
++                size={songNameSize}
++                color={isPlaying ? theme['c-primary-font'] : theme['c-font']}
++                style={[
++                  rowStyles.listItemName,
++                  ft(songNameSize) ? { fontSize: ft(songNameSize) } : undefined,
++                ]}
++              >
++                {item.name}
++              </Text>
++            </View>
+           </View>
+           <Text
+             size={11}
+@@ -395,11 +421,24 @@ const styles = createStyle({
+     flexShrink: 1,
+     paddingLeft: 2,
+     paddingRight: 2,
++    flexDirection: 'row',
++    alignItems: 'center',
+   },
+   listItemSingle: {
+     paddingTop: 2,
+     flexDirection: 'row',
+     alignItems: 'center',
++    flexShrink: 1,
++  },
++  listItemNameWrap: {
++    flexGrow: 1,
++    flexShrink: 1,
++    justifyContent: 'flex-end',
++    alignItems: 'flex-end',
++  },
++  listItemName: {
++    textAlign: 'right',
++    fontWeight: '400',
+   },
+   listItemSingleText: {
+     flexGrow: 0,
+diff --git a/src/screens/Home/Views/Mylist/MusicList/List.tsx b/src/screens/Home/Views/Mylist/MusicList/List.tsx
+index 238b16d..a19bd00 100644
+--- a/src/screens/Home/Views/Mylist/MusicList/List.tsx
++++ b/src/screens/Home/Views/Mylist/MusicList/List.tsx
+@@ -68,9 +68,14 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, showCover }, ref) =>
+   const bottomSafePadding = useBottomPlayerSafePadding()
+   const { width: windowW } = useWindowSize()
+   const appFontSize = useFontSize()
++  const listFontSize = useSettingValue('common.listFontSize')
+   const pageScale = getPageScale(windowW)
++  /* 行高随列表字号自适应，避免大字号时歌名歌手被裁切 */
++  const listFontScale = Math.max(listFontSize / 17, 0.88)
+   const rowHeight =
+-    pageScale > 1 ? Math.round(LIST_ITEM_HEIGHT * pageScale * appFontSize) : ITEM_HEIGHT
++    pageScale > 1
++      ? Math.round(LIST_ITEM_HEIGHT * pageScale * appFontSize * listFontScale)
++      : Math.round(ITEM_HEIGHT * listFontScale)
+   const flatListRef = useRef<FlatList>(null)
+   const [currentList, setList] = useState<LX.List.ListMusics>([])
+   const listFirstScrollRef = useRef(false)
+diff --git a/src/screens/Home/Views/Mylist/MusicList/ListItem.tsx b/src/screens/Home/Views/Mylist/MusicList/ListItem.tsx
+index 977b4b0..de5f3c1 100644
+--- a/src/screens/Home/Views/Mylist/MusicList/ListItem.tsx
++++ b/src/screens/Home/Views/Mylist/MusicList/ListItem.tsx
+@@ -14,6 +14,7 @@ import Image from '@/components/common/Image'
+ import PlayingIcon from '@/components/common/PlayingIcon'
+ import { useI18n } from '@/lang'
+ import { useIsWyLiked, useIsTxLiked, useIsKgLiked } from '@/store/user/hook'
++import { useSettingValue } from '@/store/setting/hook'
+ import {
+   handleLikeMusic,
+   handleTxLikeMusic,
+@@ -60,10 +61,24 @@ const createScaledStyles = (k: number) =>
+       flexGrow: 1,
+       flexShrink: 1,
+       paddingRight: Math.round(2 * k),
++      flexDirection: 'row',
++      alignItems: 'center',
+     },
+     listItemSingle: {
+       paddingTop: Math.round(3 * k),
+       flexDirection: 'row',
++      alignItems: 'center',
++      flexShrink: 1,
++    },
++    listItemNameWrap: {
++      flexGrow: 1,
++      flexShrink: 1,
++      justifyContent: 'flex-end',
++      alignItems: 'flex-end',
++    },
++    listItemName: {
++      textAlign: 'right',
++      fontWeight: '400',
+     },
+     listItemSingleText: {
+       flexGrow: 0,
+@@ -159,10 +174,13 @@ export default memo(
+     const theme = useTheme()
+     const { width: windowW } = useWindowSize()
+     const appFontSize = useFontSize()
++    const listFontSize = useSettingValue('common.listFontSize')
+     const k = getPageScale(windowW)
+     const ft = (size: number) => (k > 1 ? setSpText(size) * k : undefined)
+     const rowStyles = k > 1 ? createScaledStyles(k) : styles
+     const rowHeight = k > 1 ? Math.round(LIST_ITEM_HEIGHT * k * appFontSize) : ITEM_HEIGHT
++    const songNameSize = Math.round(listFontSize)
++    const singerSize = Math.max(Math.round(listFontSize) - 2, 11)
+     const isSelected = false
+     const isSupported = useAssertApiSupport(item.source)
+     const moreButtonRef = useRef<TouchableOpacity>(null)
+@@ -253,13 +271,6 @@ export default memo(
+             )}
+           </View>
+           <View style={rowStyles.itemInfo}>
+-            <Text
+-              color={active ? theme['c-primary-font'] : theme['c-font']}
+-              numberOfLines={1}
+-              style={ft(15) ? { fontSize: ft(15) } : undefined}
+-            >
+-              {item.name}
+-            </Text>
+             <View style={rowStyles.listItemSingle}>
+               <Badge>{item.source.toUpperCase()}</Badge>
+               {tagInfo.type ? <Badge type={tagInfo.type}>{tagInfo.text}</Badge> : null}
+@@ -268,14 +279,30 @@ export default memo(
+                 <Badge type="normal">cover</Badge>
+               ) : null}
+               <Text
+-                style={[rowStyles.listItemSingleText, ft(11) ? { fontSize: ft(11) } : undefined]}
+-                size={11}
++                style={[
++                  rowStyles.listItemSingleText,
++                  ft(singerSize) ? { fontSize: ft(singerSize) } : undefined,
++                ]}
++                size={singerSize}
+                 color={active ? theme['c-primary-alpha-200'] : theme['c-font-label']}
+                 numberOfLines={1}
+               >
+                 {singer}
+               </Text>
+             </View>
++            <View style={rowStyles.listItemNameWrap}>
++              <Text
++                color={active ? theme['c-primary-font'] : theme['c-font']}
++                numberOfLines={1}
++                size={songNameSize}
++                style={[
++                  rowStyles.listItemName,
++                  ft(songNameSize) ? { fontSize: ft(songNameSize) } : undefined,
++                ]}
++              >
++                {item.name}
++              </Text>
++            </View>
+           </View>
+           <Text
+             size={11}
+@@ -355,10 +382,24 @@ const styles = createStyle({
+     flexGrow: 1,
+     flexShrink: 1,
+     paddingRight: 2,
++    flexDirection: 'row',
++    alignItems: 'center',
+   },
+   listItemSingle: {
+     paddingTop: 3,
+     flexDirection: 'row',
++    alignItems: 'center',
++    flexShrink: 1,
++  },
++  listItemNameWrap: {
++    flexGrow: 1,
++    flexShrink: 1,
++    justifyContent: 'flex-end',
++    alignItems: 'flex-end',
++  },
++  listItemName: {
++    textAlign: 'right',
++    fontWeight: '400',
+   },
+   listItemSingleText: {
+     flexGrow: 0,

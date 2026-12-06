@@ -1,0 +1,69 @@
+# 修复源码缺失的 preloadLog / searchLog 导出与导入路径
+diff --git a/src/core/player/player.ts b/src/core/player/player.ts
+index 78d9371..fbe99ab 100644
+--- a/src/core/player/player.ts
++++ b/src/core/player/player.ts
+@@ -46,7 +46,7 @@ import { isOneDriveMusicInfo } from '@/core/oneDrive/utils'
+ import { startPreload } from './preload'
+ import { getOfflineCachedUrl, recordOfflineUrl } from './offlineUrlMap'
+ import { isCached } from '@/plugins/player/utils'
+-import { preloadLog } from '@/utils/preloadLog'
++import { preloadLog } from '@/utils/log'
+ 
+ import BackgroundTimer from 'react-native-background-timer'
+ import { checkIgnoringBatteryOptimization, checkNotificationPermission } from '@/utils/tools'
+diff --git a/src/core/search/music.ts b/src/core/search/music.ts
+index c00b870..37d9378 100644
+--- a/src/core/search/music.ts
++++ b/src/core/search/music.ts
+@@ -1,7 +1,7 @@
+ import searchMusicState, { type Source } from '@/store/search/music/state'
+ import searchMusicActions, { type SearchResult } from '@/store/search/music/action'
+ import musicSdk from '@/utils/musicSdk'
+-import { searchLog } from '@/utils/searchLog'
++import { searchLog } from '@/utils/log'
+ import { getMusicQualityInfo as wyGetMusicQualityInfo } from '@/utils/musicSdk/wy/quality_detail'
+ import { getBatchMusicQualityInfo as txGetBatchMusicQualityInfo } from '@/utils/musicSdk/tx/quality_detail'
+ import { fetchActualQualities as qsFetchActualQualities } from '@/utils/musicSdk/qs/musicDetail.js'
+diff --git a/src/utils/log.ts b/src/utils/log.ts
+index c2bf4f2..02496b1 100644
+--- a/src/utils/log.ts
++++ b/src/utils/log.ts
+@@ -298,6 +298,12 @@ export const createLog = (source: LogSource, tag = DEFAULT_TAG): LogWriter => ({
+ 
+ export const log = createLog(LOG_SOURCE.APP)
+ 
++// 预加载流程专用日志，供 player/preload 使用
++export const preloadLog = createLog(LOG_SOURCE.PRELOAD)
++
++// 搜索流程专用日志，供 core/search 使用
++export const searchLog = createLog(LOG_SOURCE.SEARCH)
++
+ export const crashLog = (...msgs: unknown[]) => {
+   logTools.writeLog(
+     `${new Date().toLocaleString()} ERROR [${LOG_SOURCE.APP}][CRASH] ${formatLogMessage(msgs)}`
+diff --git a/src/utils/musicSdk/qs/musicDetail.js b/src/utils/musicSdk/qs/musicDetail.js
+index db545e2..f2c5a65 100644
+--- a/src/utils/musicSdk/qs/musicDetail.js
++++ b/src/utils/musicSdk/qs/musicDetail.js
+@@ -2,7 +2,7 @@ import RNFetchBlob from 'rn-fetch-blob'
+ import { httpFetch } from '../../request'
+ import { sizeFormate } from '../../index'
+ import { getConfiguredUserApiId } from '@/core/userApi'
+-import { searchLog } from '@/utils/searchLog'
++import { searchLog } from '@/utils/log'
+ import { decryptQsUrl, resolveKey, decryptAudioAsync } from '@/utils/qsCencDecrypt'
+ 
+ const log = searchLog
+diff --git a/src/utils/musicSdk/qs/musicSearch.js b/src/utils/musicSdk/qs/musicSearch.js
+index b80c678..526aae6 100644
+--- a/src/utils/musicSdk/qs/musicSearch.js
++++ b/src/utils/musicSdk/qs/musicSearch.js
+@@ -1,6 +1,6 @@
+ import { httpFetch } from '../../request'
+ import { formatPlayTime } from '../../index'
+-import { searchLog } from '@/utils/searchLog'
++import { searchLog } from '@/utils/log'
+ 
+ const log = searchLog
+ 
