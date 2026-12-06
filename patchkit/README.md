@@ -1,238 +1,227 @@
-# 自定义改动标准流程
+# LX-PATCH 标准流程
 
-> 用途：原作者更新后，用这套流程把我们的改动自动叠加到新版本上
-> 位置：`/root/workspace/patchkit/`
-
----
-
-## 一、这套流程解决什么问题
-
-以前改代码是**一次性手工修改**。原作者一更新，所有改动都得重做一遍，容易漏、容易错。
-
-现在把改动固化成 **5 个补丁文件**。新版本出来后，跑一条命令自动应用，不用再手工改。
+> **流程名称：LX-PATCH**
+> 含义：lx 定制改动补丁流程（LX Patch Pipeline）
+> 作用：原作者更新后，一条命令把我们的改动重新叠加上去
 
 ---
 
-## 二、目录结构
+## 一、这套流程解决什么
 
-```
-/root/workspace/patchkit/
-├── patches/                      # 5 个补丁，按顺序应用
-│   ├── 01-source-defect-fix.patch
-│   ├── 02-car-fullscreen.patch
-│   ├── 03-list-layout.patch
-│   ├── 04-font-size.patch
-│   └── 05-ci-and-build.patch
-├── apply-patches.sh              # 把补丁应用到指定目录
-├── sync-upstream.sh              # 自动拉上游 + 应用补丁（一条龙）
-└── README.md                     # 本文件
-```
+原来改代码是**一次性手工改**。作者一更新，所有改动都要重做，容易漏、容易错。
+
+**LX-PATCH** 把改动固化成补丁文件。新版出来后跑一条命令，自动应用，不用再手工改。
 
 ---
 
-## 三、补丁说明
+## 二、命名说明
 
-| 补丁 | 内容 | 文件数 | 变更行 |
+| 名称 | 用途 |
+|---|---|
+| **LX-PATCH** | 整套流程的正式名称 |
+| `lx-patch apply` | 把补丁应用到指定目录 |
+| `lx-patch sync` | 拉上游新版 + 自动应用 |
+
+补丁文件命名规则：`序号-功能名.patch`，按序号顺序应用。
+
+---
+
+## 三、当前补丁集（基于上游 v26.11.28）
+
+| 补丁 | 功能 | 文件数 | 变更行 |
 |---|---|---|---|
-| `01-source-defect-fix` | 修复原项目缺失的 `preloadLog`/`searchLog` 导出与错误导入路径 | 5 | 14 |
-| `02-car-fullscreen` | 车机全屏：隐藏系统栏且高度真正收缩 | 4 | 42 |
-| `03-list-layout` | 列表排版：歌名歌手同行、歌名右对齐 | 4 | 135 |
-| `04-font-size` | 字体设置：新增列表字号滑块、全局字号改滑块 | 12 | 189 |
-| `05-ci-and-build` | CI 工作流、构建脚本、只构建 arm64 | 6 | 419 |
+| `01-car-fullscreen.patch` | 车机全屏：隐藏系统栏后高度真正归零 | 4 | 44 |
+| `02-list-layout.patch` | 列表排版：歌名歌手同行、歌名右对齐 | 2 | 95 |
+| `03-font-size.patch` | 字体设置：全局字号滑块 + 列表字号滑块 | 11 | 182 |
 
-**为什么 01 要单独放最前**：这是原项目自身的 bug，不修的话打包直接失败。必须最先应用。
+**基线版本**：上游 `v26.11.28`（提交 `0ccf1085`，2026-11-28）
 
 ---
 
-## 四、两种使用方式
+## 四、目录结构
 
-### 方式 A：一条命令全自动（推荐）
-
-```bash
-cd /root/workspace/patchkit
-./sync-upstream.sh
 ```
-
-它会：
-1. 克隆原作者 master 最新版到 `upstream-work/`
-2. 自动应用全部 5 个补丁
-3. 输出新版本源码位置
-
-指定版本：
-
-```bash
-./sync-upstream.sh v26.12.01     # 拉某个 tag
-./sync-upstream.sh master        # 默认
+patchkit/
+├── patches/
+│   ├── 01-car-fullscreen.patch
+│   ├── 02-list-layout.patch
+│   └── 03-font-size.patch
+├── apply.sh          # 应用补丁
+├── sync.sh           # 拉上游 + 应用（一条龙）
+└── README.md         # 本文件
 ```
-
-### 方式 B：只应用补丁（已有源码）
-
-```bash
-cd /root/workspace/patchkit
-./apply-patches.sh /path/to/新版本源码
-```
-
-会自动备份到 `源码目录.bak-时间戳`。不想备份加 `--no-backup`。
 
 ---
 
-## 五、冲突处理
+## 五、怎么用
 
-新版本改动较大时，补丁可能冲突。脚本会：
-
-1. 先试直接应用
-2. 失败则试三方合并（`--3way`）
-3. 仍失败则**停止并报告冲突文件**
-
-手工解决：
+### 方式 A：一条命令（推荐）
 
 ```bash
-git -C /path/to/源码 apply --reject /root/workspace/patchkit/patches/03-list-layout.patch
+cd /root/workspace/patchkit
+./sync.sh                 # 拉 master 最新
+./sync.sh v26.12.01       # 拉指定 tag
 ```
 
-会在源码里生成 `.rej` 文件，标明哪几行没打上。对照 `.rej` 手工改，改完删掉 `.rej` 即可。
+流程：
+1. 克隆上游到 `patchkit/work/`
+2. 自动应用全部补丁
+3. 输出源码位置
+
+### 方式 B：只应用补丁
+
+```bash
+cd /root/workspace/patchkit
+./apply.sh /path/to/源码
+```
+
+默认自动备份到 `源码.bak-月日-时分秒`。加 `--no-backup` 跳过。
 
 ---
 
 ## 六、已验证
 
-在**纯净的上游代码**（`e819267`，2026-12-02）上测试：
+在**纯净的 v26.11.28 源码**上测试：
 
 ```
-✅ 01-source-defect-fix.patch 应用成功
-✅ 02-car-fullscreen.patch    应用成功
-✅ 03-list-layout.patch       应用成功
-✅ 04-font-size.patch         应用成功
-✅ 05-ci-and-build.patch      应用成功
+✓ 01-car-fullscreen.patch
+✓ 02-list-layout.patch
+✓ 03-font-size.patch
 ```
 
-应用结果与当前成果对比：
+应用结果与手工改动版对比：
 
 ```
-src 目录      → 完全一致，0 处差异
-android 目录  → 完全一致，0 处差异
-工作流/脚本   → 完全一致
+差异文件数: 0
 ```
 
-**结论：补丁集能 100% 还原所有改动。**
+**补丁集能 100% 还原所有改动。**
 
 ---
 
-## 七、当前状态
+## 七、三项改动的具体内容
 
-| 项 | 值 |
+### 7.1 车机全屏（01）
+
+**问题**：开启「隐藏状态栏」后，图标消失了但高度还留着，内容没真正铺满。
+
+**修复**：
+
+| 文件 | 改动 |
 |---|---|
-| 本地基线 | `af96950`（复制自上游） |
-| 上游最新 | `e819267`（2026-12-02） |
-| 基线 vs 上游 | **完全一致，0 文件差异** |
-| 说明 | 原作者目前**还没有新版本**，流程已就绪，等更新后直接用 |
+| `src/components/SizeView.tsx` | `shouldKeepStatusbarHeight()` 改为要求「始终保留高度」开启**且**未隐藏状态栏；`getStatusbarHeight()` 在隐藏时直接返回 0 |
+| `src/core/init/index.ts` | 启动恢复高度时加同样判断 |
+| `src/utils/windowSizeTools.ts` | 回退分支不再叠加 `StatusBar.currentHeight` |
+| `UtilsModule.java` | 导航栏隐藏时改用 `getInsets()` 而非 `getInsetsIgnoringVisibility()`，且不加 `getNavigationBarHeightFromResources` 下限；`resolveBottomInsetPx()` 隐藏时直接返回 0 |
+
+### 7.2 列表排版（02）
+
+**问题**：歌名在上、歌手在下，两行占地方。
+
+**修复**：
+
+- `itemInfo` 改 `flexDirection: 'row'`
+- 左侧 `listItemMeta`：音质标签 + 歌手
+- 右侧 `listItemNameWrap`：歌名，`textAlign: 'right'`
+
+涉及两个文件：
+- `src/components/OnlineList/ListItem.tsx`（在线列表）
+- `src/screens/Home/Views/Mylist/MusicList/ListItem.tsx`（本地列表）
+
+### 7.3 字体设置（03）
+
+**原来**：只有 4 档选择（80%/90%/100%/110%），且需重启。
+
+**现在**：
+
+| 设置项 | 范围 | 步长 | 效果 |
+|---|---|---|---|
+| 全局字体大小 | 70%–140% | 5% | 实时生效，不用重启 |
+| 列表字体大小 | 13–28 | 1 | 只影响歌曲列表 |
+
+**关键改动**：
+- `FontSize.tsx` 从 `SelectItem` 改为 `Slider`
+- 新增 `ListFontSize.tsx`
+- `Text.tsx` 加 `useFontSize()` 订阅，字号变化立即重绘
+- `data.ts` 字号范围放宽到 0.7–1.4
+- `migrateSetting.ts` 补 `listFontSize` 默认值迁移
 
 ---
 
-## 八、原作者出新版本后的操作
+## 八、冲突怎么处理
+
+新版本改动大时补丁会冲突。脚本会：
+
+1. 先试直接应用
+2. 失败试三方合并（`--3way`）
+3. 仍失败则**停止并报告**
+
+手工解决：
 
 ```bash
-# 1. 拉新版 + 应用改动
+cd /path/to/源码
+git apply --reject /root/workspace/patchkit/patches/02-list-layout.patch
+```
+
+会生成 `.rej` 文件标出没打上的行，手工改完后删掉 `.rej`。
+
+---
+
+## 九、常见冲突点与处理
+
+| 补丁 | 易冲突文件 | 原因 | 处理 |
+|---|---|---|---|
+| 01 | `SizeView.tsx` | 作者改了状态栏逻辑 | 对照 `.rej` 手工加回隐藏判断 |
+| 02 | `ListItem.tsx` | 作者调整了列表结构 | 手工把歌名移到右侧容器 |
+| 03 | `zh-cn.json` / `zh-tw.json` | 作者加了新文案 | 手工补 4 个 key |
+| 03 | `defaultSetting.ts` | 作者加了新设置项 | 手工加 `'common.listFontSize': 17` |
+
+**特别提醒**：如果作者后来自己修了某个问题（比如已支持字号滑块），对应补丁可以**跳过不应用**。
+
+---
+
+## 十、以后想加新改动
+
+1. 在 `lx-base-261128`（或当前工作版）里改代码并测试
+2. 生成新补丁：
+
+```bash
+cd /root/workspace
+diff -u lx-pure-261128/路径/文件 lx-base-261128/路径/文件 \
+  > patchkit/patches/04-新功能.patch
+```
+
+3. 记得修改 diff 头部的路径为 `a/` 和 `b/` 前缀
+
+---
+
+## 十一、完整工作流示例
+
+```bash
+# 1. 作者发新版本
 cd /root/workspace/patchkit
-./sync-upstream.sh
+./sync.sh                    # 自动拉最新 + 应用改动
 
-# 2. 检查结果
-cd upstream-work
-git diff --stat          # 看应用了哪些改动
+# 2. 检查
+cd work
+git diff --stat              # 看应用了哪些
 
-# 3. 装依赖并构建
+# 3. 构建
 npm ci
 cd android
 ./gradlew assembleDebug -PembedBundle=true
-```
 
-或者推送到自己的 GitHub 仓库触发 Actions：
-
-```bash
-cd /root/workspace/patchkit/upstream-work
+# 4. 或推送触发 Actions
 git init && git add -A
-git commit -m "同步上游 + 应用自定义改动"
+git commit -m "同步上游 + LX-PATCH"
 git remote add origin https://github.com/20944/lx-lxwalnut-music-mobile.git
 git push -f origin master
 ```
 
 ---
 
-## 九、以后想加新改动
+## 十二、版本记录
 
-1. 在 `lx-lxwalnut-music-mobile` 里改代码并测试
-2. 重新生成补丁：
-
-```bash
-cd /root/workspace/lx-lxwalnut-music-mobile
-git diff af96950 HEAD -- <改动的文件> > /root/workspace/patchkit/patches/06-新功能.patch
-```
-
-3. 或者直接重新生成全部补丁（改 `patches/` 里的文件清单）
-
----
-
-## 十、补丁里包含的文件清单
-
-```
-# 01-source-defect-fix
-src/utils/log.ts
-src/core/player/player.ts
-src/core/search/music.ts
-src/utils/musicSdk/qs/musicSearch.js
-src/utils/musicSdk/qs/musicDetail.js
-
-# 02-car-fullscreen
-src/components/SizeView.tsx
-src/core/init/index.ts
-src/utils/windowSizeTools.ts
-android/app/src/main/java/com/lxwalnut/music/mobile/utils/UtilsModule.java
-
-# 03-list-layout
-src/components/OnlineList/ListItem.tsx
-src/components/OnlineList/List.tsx
-src/screens/Home/Views/Mylist/MusicList/ListItem.tsx
-src/screens/Home/Views/Mylist/MusicList/List.tsx
-
-# 04-font-size
-src/screens/Home/Views/Setting/settings/Basic/FontSize.tsx
-src/screens/Home/Views/Setting/settings/Basic/ListFontSize.tsx
-src/screens/Home/Views/Setting/settings/Basic/index.tsx
-src/config/defaultSetting.ts
-src/config/migrateSetting.ts
-src/core/common.ts
-src/core/settingSearchIndex.ts
-src/types/app_setting.d.ts
-src/utils/data.ts
-src/components/common/Text.tsx
-src/lang/zh-cn.json
-src/lang/zh-tw.json
-
-# 05-ci-and-build
-.github/workflows/build.yml
-scripts/ci-build.sh
-docker/android-builder.Dockerfile
-.gitignore
-android/app/build.gradle
-android/gradle.properties
-```
-
----
-
-## 十一、注意事项
-
-**新版本可能带来这些变化，应用补丁后要检查：**
-
-1. **`defaultSetting.ts` 冲突**——新版本若加了新设置项，`04-font-size` 补丁可能冲突。
-   解决：手工把我们的 `common.listFontSize` 加回去
-
-2. **`zh-cn.json` / `zh-tw.json` 冲突**——新版本加文案后容易冲突。
-   解决：手工把我们的 4 个 key 加回去
-
-3. **`build.gradle` 冲突**——新版本若改了构建配置，`05` 补丁可能冲突。
-   重点确认这两行：
-   - `universalApk false`
-   - `if (project.hasProperty("embedBundle")) { debuggableVariants = [] }`
-
-4. **`log.ts` 冲突**——若原项目后来自己补了 `preloadLog`，`01` 补丁会冲突。
-   这时**跳过 01 补丁**即可，说明官方已修好
+| 日期 | 基线 | 补丁数 | 说明 |
+|---|---|---|---|
+| 2026-12-06 | v26.11.28 | 3 | 首次建立 LX-PATCH 流程 |
