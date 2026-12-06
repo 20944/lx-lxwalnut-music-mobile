@@ -6,6 +6,7 @@ import { Icon } from '@/components/common/Icon'
 import { useI18n } from '@/lang'
 import { useTheme } from '@/store/theme/hook'
 import { useFontSize } from '@/store/common/hook'
+import { useSettingValue } from '@/store/setting/hook'
 import { getPageScale, scaleSizeH, setSpText } from '@/utils/pixelRatio'
 import { useWindowSize } from '@/utils/hooks'
 import { LIST_ITEM_HEIGHT } from '@/config/constant'
@@ -13,7 +14,6 @@ import { createStyle, type RowInfo } from '@/utils/tools'
 import Image from '@/components/common/Image'
 import PlayingIcon from '@/components/common/PlayingIcon'
 import { useIsWyLiked, useIsTxLiked, useIsKgLiked } from '@/store/user/hook'
-import { useSettingValue } from '@/store/setting/hook'
 import SelectionCheck from '@/components/Selection/SelectionCheck'
 import { handleLikeMusic, handleTxLikeMusic, handleKgLikeMusic } from './listAction'
 
@@ -67,26 +67,31 @@ const createScaledStyles = (k: number) =>
     itemInfo: {
       flexGrow: 1,
       flexShrink: 1,
-      paddingLeft: Math.round(2 * k),
-      paddingRight: Math.round(2 * k),
       flexDirection: 'row',
       alignItems: 'center',
+      paddingLeft: Math.round(2 * k),
+      paddingRight: Math.round(2 * k),
+    },
+    // 左侧：歌手与音质标签
+    listItemMeta: {
+      flexGrow: 0,
+      flexShrink: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    // 右侧：歌名，占满剩余空间并右对齐
+    listItemNameWrap: {
+      flexGrow: 1,
+      flexShrink: 1,
+      paddingLeft: Math.round(6 * k),
+    },
+    listItemName: {
+      textAlign: 'right',
     },
     listItemSingle: {
       paddingTop: Math.round(2 * k),
       flexDirection: 'row',
       alignItems: 'center',
-      flexShrink: 1,
-    },
-    listItemNameWrap: {
-      flexGrow: 1,
-      flexShrink: 1,
-      justifyContent: 'flex-end',
-      alignItems: 'flex-end',
-    },
-    listItemName: {
-      textAlign: 'right',
-      fontWeight: '400',
     },
     listItemSingleText: {
       flexGrow: 0,
@@ -178,11 +183,16 @@ export default memo(
     const { width: windowW } = useWindowSize()
     const appFontSize = useFontSize()
     const listFontSize = useSettingValue('common.listFontSize')
+    // 列表字号基准 17，按比例缩放列表内文字
+    const listScale = Math.max(listFontSize / 17, 0.75)
     const k = getPageScale(windowW)
-    const ft = (size: number) => (k > 1 ? setSpText(size) * k : undefined)
+    // 列表字号与全局字号叠加；k>1 时额外做页面缩放
+    const ft = (size: number) => {
+      const scaled = size * listScale
+      if (k > 1) return setSpText(size) * k * listScale
+      return Math.abs(listScale - 1) < 0.001 ? undefined : scaled
+    }
     const rowStyles = k > 1 ? createScaledStyles(k) : styles
-    const songNameSize = Math.round(listFontSize)
-    const singerSize = Math.max(Math.round(listFontSize) - 2, 11)
     const rowHeight =
       height ?? (k > 1 ? Math.round(LIST_ITEM_HEIGHT * k * appFontSize) : ITEM_HEIGHT)
     const meta = (item.meta ?? {}) as Partial<LX.Music.MusicInfoMeta_online> & Record<string, any>
@@ -283,7 +293,7 @@ export default memo(
             )}
           </View>
           <View style={rowStyles.itemInfo}>
-            <View style={rowStyles.listItemSingle}>
+            <View style={rowStyles.listItemMeta}>
               {showSource ? <Badge type="tertiary">{item.source.toUpperCase()}</Badge> : null}
               {tagInfo.type ? <Badge type={tagInfo.type}>{tagInfo.text}</Badge> : null}
               {item.source === 'wy' && meta.originCoverType === 2 ? (
@@ -294,11 +304,8 @@ export default memo(
               ) : null}
               {historySource ? <Badge type="normal">{historySource}</Badge> : null}
               <Text
-                style={[
-                  rowStyles.listItemSingleText,
-                  ft(singerSize) ? { fontSize: ft(singerSize) } : undefined,
-                ]}
-                size={singerSize}
+                style={[rowStyles.listItemSingleText, ft(11) ? { fontSize: ft(11) } : undefined]}
+                size={11}
                 color={isPlaying ? theme['c-primary-alpha-200'] : theme['c-font-label']}
                 numberOfLines={1}
               >
@@ -308,11 +315,10 @@ export default memo(
             <View style={rowStyles.listItemNameWrap}>
               <Text
                 numberOfLines={1}
-                size={songNameSize}
                 color={isPlaying ? theme['c-primary-font'] : theme['c-font']}
                 style={[
                   rowStyles.listItemName,
-                  ft(songNameSize) ? { fontSize: ft(songNameSize) } : undefined,
+                  ft(15) ? { fontSize: ft(15) } : undefined,
                 ]}
               >
                 {item.name}
@@ -421,24 +427,11 @@ const styles = createStyle({
     flexShrink: 1,
     paddingLeft: 2,
     paddingRight: 2,
-    flexDirection: 'row',
-    alignItems: 'center',
   },
   listItemSingle: {
     paddingTop: 2,
     flexDirection: 'row',
     alignItems: 'center',
-    flexShrink: 1,
-  },
-  listItemNameWrap: {
-    flexGrow: 1,
-    flexShrink: 1,
-    justifyContent: 'flex-end',
-    alignItems: 'flex-end',
-  },
-  listItemName: {
-    textAlign: 'right',
-    fontWeight: '400',
   },
   listItemSingleText: {
     flexGrow: 0,

@@ -10,7 +10,6 @@ const PLATFORM_MAP: Record<string, string> = {
   tx: 'tx',
   wy: 'wy',
   mg: 'mg',
-  qs: 'qs',
   bilibili: 'bilibili',
 }
 
@@ -29,7 +28,7 @@ const handleSearch = async (params: Record<string, any>) => {
   let searchType: string | undefined
   if (platform) {
     source = PLATFORM_MAP[platform] || platform
-    const validSources = ['kw', 'kg', 'tx', 'wy', 'mg', 'qs', 'bilibili']
+    const validSources = ['kw', 'kg', 'tx', 'wy', 'mg', 'bilibili']
     if (!validSources.includes(source)) {
       throw new Error(`Unknown platform: ${platform}`)
     }

@@ -95,6 +95,7 @@ export default async () => {
     },
   })
 
+  // 隐藏状态栏时不再补回高度，避免车机上留白
   const keepStatusbarHeight =
     setting['common.alwaysKeepStatusbarHeight'] === true && setting['common.hideStatusBar'] !== true
   if (keepStatusbarHeight) {

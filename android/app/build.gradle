@@ -26,12 +26,6 @@ react {
     //   skip the bundling of the JS bundle and the assets. By default is just 'debug'.
     //   If you add flavors like lite, prod, etc. you'll have to list your debuggableVariants.
     // debuggableVariants = ["liteDebug", "prodDebug"]
-    //
-    //   CI 构建的 debug 包要能直接安装运行，不能依赖开发机上的 Metro。
-    //   传 -PembedBundle=true 时清空该列表，让 debug 变体也把 JS bundle 打进 APK。
-    if (project.hasProperty("embedBundle")) {
-        debuggableVariants = []
-    }
 
     /* Bundling */
     //   A list containing the node command and its flags. Default is just 'node'.
@@ -195,7 +189,7 @@ android {
         abi {
             reset()
             enable enableSeparateBuildPerCPUArchitecture
-            universalApk false  // 只输出 arm64-v8a 单架构包，不再额外生成 universal 包
+            universalApk true  // If true, also generate a universal APK
             include (*reactNativeArchitectures())
         }
     }

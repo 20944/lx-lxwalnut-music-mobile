@@ -5,6 +5,7 @@ import { Icon } from '@/components/common/Icon'
 import { createStyle, type RowInfo } from '@/utils/tools'
 import { useTheme } from '@/store/theme/hook'
 import { useFontSize } from '@/store/common/hook'
+import { useSettingValue } from '@/store/setting/hook'
 import { useAssertApiSupport } from '@/store/common/hook'
 import { getPageScale, scaleSizeH, setSpText } from '@/utils/pixelRatio'
 import { useWindowSize } from '@/utils/hooks'
@@ -14,7 +15,6 @@ import Image from '@/components/common/Image'
 import PlayingIcon from '@/components/common/PlayingIcon'
 import { useI18n } from '@/lang'
 import { useIsWyLiked, useIsTxLiked, useIsKgLiked } from '@/store/user/hook'
-import { useSettingValue } from '@/store/setting/hook'
 import {
   handleLikeMusic,
   handleTxLikeMusic,
@@ -61,24 +61,10 @@ const createScaledStyles = (k: number) =>
       flexGrow: 1,
       flexShrink: 1,
       paddingRight: Math.round(2 * k),
-      flexDirection: 'row',
-      alignItems: 'center',
     },
     listItemSingle: {
       paddingTop: Math.round(3 * k),
       flexDirection: 'row',
-      alignItems: 'center',
-      flexShrink: 1,
-    },
-    listItemNameWrap: {
-      flexGrow: 1,
-      flexShrink: 1,
-      justifyContent: 'flex-end',
-      alignItems: 'flex-end',
-    },
-    listItemName: {
-      textAlign: 'right',
-      fontWeight: '400',
     },
     listItemSingleText: {
       flexGrow: 0,
@@ -175,12 +161,17 @@ export default memo(
     const { width: windowW } = useWindowSize()
     const appFontSize = useFontSize()
     const listFontSize = useSettingValue('common.listFontSize')
+    // 列表字号基准 17，按比例缩放列表内文字
+    const listScale = Math.max(listFontSize / 17, 0.75)
     const k = getPageScale(windowW)
-    const ft = (size: number) => (k > 1 ? setSpText(size) * k : undefined)
+    // 列表字号与全局字号叠加；k>1 时额外做页面缩放
+    const ft = (size: number) => {
+      const scaled = size * listScale
+      if (k > 1) return setSpText(size) * k * listScale
+      return Math.abs(listScale - 1) < 0.001 ? undefined : scaled
+    }
     const rowStyles = k > 1 ? createScaledStyles(k) : styles
     const rowHeight = k > 1 ? Math.round(LIST_ITEM_HEIGHT * k * appFontSize) : ITEM_HEIGHT
-    const songNameSize = Math.round(listFontSize)
-    const singerSize = Math.max(Math.round(listFontSize) - 2, 11)
     const isSelected = false
     const isSupported = useAssertApiSupport(item.source)
     const moreButtonRef = useRef<TouchableOpacity>(null)
@@ -271,7 +262,7 @@ export default memo(
             )}
           </View>
           <View style={rowStyles.itemInfo}>
-            <View style={rowStyles.listItemSingle}>
+            <View style={rowStyles.listItemMeta}>
               <Badge>{item.source.toUpperCase()}</Badge>
               {tagInfo.type ? <Badge type={tagInfo.type}>{tagInfo.text}</Badge> : null}
               {item.source === 'wy' &&
@@ -279,11 +270,8 @@ export default memo(
                 <Badge type="normal">cover</Badge>
               ) : null}
               <Text
-                style={[
-                  rowStyles.listItemSingleText,
-                  ft(singerSize) ? { fontSize: ft(singerSize) } : undefined,
-                ]}
-                size={singerSize}
+                style={[rowStyles.listItemSingleText, ft(11) ? { fontSize: ft(11) } : undefined]}
+                size={11}
                 color={active ? theme['c-primary-alpha-200'] : theme['c-font-label']}
                 numberOfLines={1}
               >
@@ -294,11 +282,7 @@ export default memo(
               <Text
                 color={active ? theme['c-primary-font'] : theme['c-font']}
                 numberOfLines={1}
-                size={songNameSize}
-                style={[
-                  rowStyles.listItemName,
-                  ft(songNameSize) ? { fontSize: ft(songNameSize) } : undefined,
-                ]}
+                style={[rowStyles.listItemName, ft(15) ? { fontSize: ft(15) } : undefined]}
               >
                 {item.name}
               </Text>
@@ -381,25 +365,27 @@ const styles = createStyle({
   itemInfo: {
     flexGrow: 1,
     flexShrink: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
     paddingRight: 2,
-    flexDirection: 'row',
-    alignItems: 'center',
   },
-  listItemSingle: {
-    paddingTop: 3,
+  listItemMeta: {
+    flexGrow: 0,
+    flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    flexShrink: 1,
   },
   listItemNameWrap: {
     flexGrow: 1,
     flexShrink: 1,
-    justifyContent: 'flex-end',
-    alignItems: 'flex-end',
+    paddingLeft: 6,
   },
   listItemName: {
     textAlign: 'right',
-    fontWeight: '400',
+  },
+  listItemSingle: {
+    paddingTop: 3,
+    flexDirection: 'row',
   },
   listItemSingleText: {
     flexGrow: 0,

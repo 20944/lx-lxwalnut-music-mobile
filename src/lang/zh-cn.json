@@ -553,9 +553,6 @@
   "setting_other_log_tip_clean_success": "日志清理完成",
   "setting_other_log_tip_null": "日志是空的哦~",
   "setting_other_log_btn_copy_all": "复制全部",
-  "setting_other_log_btn_export": "导出文件",
-  "setting_other_log_tip_export_success": "日志已导出到下载目录",
-  "setting_other_log_tip_export_failed": "导出失败",
   "setting_other_log_tip_copy_success": "复制成功",
   "setting_other_log_tip_copy_failed": "复制失败",
   "setting_other_log_account_log": "账号登录日志",
@@ -675,7 +672,6 @@
   "source_real_kg": "酷狗音乐",
   "source_real_kw": "酷我音乐",
   "source_real_mg": "咪咕音乐",
-  "source_real_qs": "汽水音乐",
   "source_real_tx": "QQ音乐",
   "source_real_wy": "网易音乐",
   "source_real_bilibili": "哔哩哔哩",
@@ -862,7 +858,6 @@
   "source_tx": "QQ",
   "source_wy": "网易",
   "source_mg": "咪咕",
-  "source_qs": "汽水",
   "source_bilibili": "哔哩",
   "setting_basic_kg_cookie": "酷狗音乐 Cookie",
   "setting_basic_kg_cookie_placeholder": "在此处粘贴你的酷狗音乐 Cookie",
@@ -1078,7 +1073,6 @@
   "play_stats_source_tx": "QQ 音乐",
   "play_stats_source_wy": "网易云音乐",
   "play_stats_source_mg": "咪咕音乐",
-  "play_stats_source_qs": "汽水音乐",
   "play_stats_source_local": "本地音乐",
   "play_stats_clear": "清空统计数据",
   "play_stats_clear_tip": "将删除全部听歌统计记录，且无法恢复，确定继续吗？",
@@ -1310,7 +1304,7 @@
   "playlist_name_label": "歌单名称",
   "recommend_stream_load_more": "加载更多",
   "recommend_stream_no_more": "没有更多了",
-  "setting_basic_font_size_desc": "拖动滑块调节整体界面字体，实时生效",
+  "setting_basic_font_size_desc": "调整应用内所有文字的整体缩放比例",
   "setting_basic_list_font_size": "列表字体大小",
-  "setting_basic_list_font_size_desc": "拖动滑块调节歌曲列表字号，实时生效"
+  "setting_basic_list_font_size_desc": "调整歌曲列表中歌名与歌手的字号"
 }

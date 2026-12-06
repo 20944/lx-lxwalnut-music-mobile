@@ -30,7 +30,6 @@ import RowCard, { ROW_CARD } from '@/components/common/RowCard'
 import { useWindowSize } from '@/utils/hooks'
 import { getPageScale } from '@/utils/pixelRatio'
 import { useFontSize } from '@/store/common/hook'
-import { useSettingValue } from '@/store/setting/hook'
 import { LIST_ITEM_HEIGHT } from '@/config/constant'
 import { SELECTION_BAR_HEIGHT } from '@/components/Selection/SelectionBar'
 import { useI18n } from '@/lang'
@@ -119,18 +118,11 @@ const List = forwardRef<ListType, ListProps>(
     const bottomSafePadding = useBottomPlayerSafePadding()
     const { width: windowW } = useWindowSize()
     const appFontSize = useFontSize()
-    const listFontSize = useSettingValue('common.listFontSize')
     const pageScale = getPageScale(windowW)
     const isCard = variant === 'card'
-    /*
-     * 行高随列表字号自适应：默认 17px 对应原 70 基线，字号放大时同步撑高，
-     * 避免歌名歌手被裁切；缩小到 13px 时行高不低于基线的 88%。
-     */
-    const listFontScale = Math.max(listFontSize / 17, 0.88)
     const rowHeight =
-      (pageScale > 1
-        ? Math.round(LIST_ITEM_HEIGHT * pageScale * appFontSize * listFontScale)
-        : Math.round(ITEM_HEIGHT * listFontScale)) + (isCard ? CARD_ROW_GAP : 0)
+      (pageScale > 1 ? Math.round(LIST_ITEM_HEIGHT * pageScale * appFontSize) : ITEM_HEIGHT) +
+      (isCard ? CARD_ROW_GAP : 0)
     const flatListRef = useRef<FlatList>(null)
     const headerHeightRef = useRef(0)
     const viewportHeightRef = useRef(0)
@@ -233,10 +225,7 @@ const List = forwardRef<ListType, ListProps>(
       }
     }, [])
 
-    // 真实实现存 ref，传给 memo'd ListItem 的 wrapper 引用恒定：
-    // 否则这两个函数每次渲染新建，浅比较失效 → 滚动时所有可见项全量重渲染。
-    const pressImplRef = useRef<(item: LX.Music.MusicInfoOnline, index: number) => void>(() => {})
-    pressImplRef.current = (item, index) => {
+    const handlePress = (item: LX.Music.MusicInfoOnline, index: number) => {
       requestAnimationFrame(() => {
         if (checkHomePagerIdle && !global.lx.homePagerIdle) return
         if (selectionMode) {
@@ -250,22 +239,14 @@ const List = forwardRef<ListType, ListProps>(
         }
       })
     }
-    const longPressImplRef = useRef<(item: LX.Music.MusicInfoOnline, index: number) => void>(() => {})
-    longPressImplRef.current = (item, index) => {
+
+    const handleLongPress = (item: LX.Music.MusicInfoOnline, index: number) => {
       if (selectionMode) {
         onToggleSelection?.(item, index)
         return
       }
       onEnterSelection?.(item, index)
     }
-    const handlePress = useCallback(
-      (item: LX.Music.MusicInfoOnline, index: number) => pressImplRef.current(item, index),
-      []
-    )
-    const handleLongPress = useCallback(
-      (item: LX.Music.MusicInfoOnline, index: number) => longPressImplRef.current(item, index),
-      []
-    )
 
     const handleLoadMore = () => {
       if (status != 'idle') return

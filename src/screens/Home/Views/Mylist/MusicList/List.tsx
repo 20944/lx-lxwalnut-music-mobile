@@ -68,14 +68,9 @@ const List = forwardRef<ListType, ListProps>(({ onShowMenu, showCover }, ref) =>
   const bottomSafePadding = useBottomPlayerSafePadding()
   const { width: windowW } = useWindowSize()
   const appFontSize = useFontSize()
-  const listFontSize = useSettingValue('common.listFontSize')
   const pageScale = getPageScale(windowW)
-  /* 行高随列表字号自适应，避免大字号时歌名歌手被裁切 */
-  const listFontScale = Math.max(listFontSize / 17, 0.88)
   const rowHeight =
-    pageScale > 1
-      ? Math.round(LIST_ITEM_HEIGHT * pageScale * appFontSize * listFontScale)
-      : Math.round(ITEM_HEIGHT * listFontScale)
+    pageScale > 1 ? Math.round(LIST_ITEM_HEIGHT * pageScale * appFontSize) : ITEM_HEIGHT
   const flatListRef = useRef<FlatList>(null)
   const [currentList, setList] = useState<LX.List.ListMusics>([])
   const listFirstScrollRef = useRef(false)

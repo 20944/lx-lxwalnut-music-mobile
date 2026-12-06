@@ -8,9 +8,7 @@ import { updateSetting } from '@/core/common'
 import { refreshUserApiRoutes, setUserApi } from '@/core/userApi'
 import { useI18n } from '@/lang'
 
-type PluginSource = LX.OnlineSource | 'qs'
-
-const SOURCES: PluginSource[] = ['kw', 'kg', 'tx', 'wy', 'mg', 'qs']
+const SOURCES: LX.OnlineSource[] = ['kw', 'kg', 'tx', 'wy', 'mg']
 
 export default memo(() => {
   const t = useI18n()
@@ -43,7 +41,7 @@ export default memo(() => {
     refreshUserApiRoutes()
   }
 
-  const updateSourcePlugin = (source: PluginSource, apiId: string) => {
+  const updateSourcePlugin = (source: LX.OnlineSource, apiId: string) => {
     const next = { ...bySource }
     if (apiId) next[source] = apiId
     else delete next[source]

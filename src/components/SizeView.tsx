@@ -5,16 +5,14 @@ import settingState from '@/store/setting/state'
 import { setStatusbarHeight } from '@/core/common'
 import { windowSizeTools, getWindowSize, HORIZONTAL_RATIO } from '@/utils/windowSizeTools'
 
-/*
- * 隐藏状态栏后必须把预留高度归零，否则系统栏虽然不可见、但内容区仍按
- * StatusBar.currentHeight 顶边留白，车机上整体高度不会缩小。
- * 只有显式开启「始终保留状态栏高度」且未隐藏状态栏时才保留这段高度。
- */
+// 只有显式开启「始终保留状态栏高度」且没有隐藏状态栏时，才补回状态栏高度。
+// 车机场景开启「隐藏状态栏」后，这里必须返回 0，否则会留下一段空白。
 const shouldKeepStatusbarHeight = () =>
   settingState.setting['common.alwaysKeepStatusbarHeight'] === true &&
   settingState.setting['common.hideStatusBar'] !== true
 
 const getStatusbarHeight = (winHeight: number, layoutHeight: number) => {
+  // 已隐藏状态栏时，可用高度就是全屏高度，不再补任何高度
   if (settingState.setting['common.hideStatusBar'] === true) return 0
 
   const height =

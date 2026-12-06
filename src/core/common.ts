@@ -87,11 +87,8 @@ export const exitApp = (reason: string) => {
 }
 
 export const setFontSize = (size: number) => {
-  const next = Math.min(Math.max(size, 0.7), 1.4)
-  commonActions.setFontSize(next)
-  // 同步到全局字号，setSpText / getLayoutScale 立即生效，无需重启
-  global.lx.fontSize = next
-  void saveFontSize(next)
+  commonActions.setFontSize(size)
+  void saveFontSize(size)
 }
 
 export const setStatusbarHeight = (size: number) => {

@@ -4,7 +4,6 @@ export const PLATFORM_LABELS: Record<string, string> = {
   kg: '酷狗',
   kw: '酷我',
   mg: '咪咕',
-  qs: '汽水音乐',
   bilibili: '哔哩哔哩',
 }
 

@@ -3,7 +3,6 @@ import kg from './kg'
 import tx from './tx'
 import wy from './wy'
 import mg from './mg'
-import qs from './qs'
 import bilibili from './bilibili'
 import { supportQuality } from './api-source'
 
@@ -30,10 +29,6 @@ const sources = {
       id: 'mg',
     },
     {
-      name: '汽水音乐',
-      id: 'qs',
-    },
-    {
       name: '哔哩哔哩',
       id: 'bilibili',
     },
@@ -43,7 +38,6 @@ const sources = {
   tx,
   wy,
   mg,
-  qs,
   bilibili,
 }
 

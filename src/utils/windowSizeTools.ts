@@ -56,18 +56,12 @@ export const windowSizeTools = {
     } else {
       const window = Dimensions.get('window')
       // log.info('Dimensions window size', window)
-      /*
-       * 全屏（隐藏状态栏）时不再把状态栏高度补回窗口高度，否则内容区仍按
-       * 带状态栏的尺寸布局，车机上整体高度不会收缩。
-       */
-      const keepStatusBarHeight =
-        settingState.setting['common.hideStatusBar'] !== true &&
-        settingState.setting['common.alwaysKeepStatusbarHeight'] !== false
+      // 隐藏状态栏时不要再叠加状态栏高度，否则车机全屏会多出一条空白
+      const extraStatusbar =
+        settingState.setting['common.hideStatusBar'] === true ? 0 : (StatusBar.currentHeight ?? 0)
       this.size = {
         width: Math.round(window.width),
-        height:
-          Math.round(window.height) +
-          (keepStatusBarHeight ? (StatusBar.currentHeight ?? 0) : 0),
+        height: Math.round(window.height) + extraStatusbar,
       }
     }
     return size

@@ -121,39 +121,52 @@ public class UtilsModule extends ReactContextBaseJavaModule {
   }
 
   private static int measureBottomInsetPx(Activity activity) {
+    // 车机全屏：导航栏已被隐藏时，底部不应再保留任何高度
+    if (navigationBarHidden) {
+      int hiddenInset = 0;
+      View decorView = activity.getWindow().getDecorView();
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        android.view.WindowInsets windowInsets = decorView.getRootWindowInsets();
+        if (windowInsets != null) {
+          int navTypes = android.view.WindowInsets.Type.navigationBars()
+            | android.view.WindowInsets.Type.tappableElement();
+          // 用 getInsets 而非 getInsetsIgnoringVisibility，隐藏后即为 0
+          hiddenInset = Math.max(windowInsets.getInsets(navTypes).bottom, 0);
+        }
+      } else {
+        WindowInsetsCompat compat = ViewCompat.getRootWindowInsets(decorView);
+        if (compat != null) {
+          int navTypes = WindowInsetsCompat.Type.navigationBars()
+            | WindowInsetsCompat.Type.tappableElement();
+          hiddenInset = Math.max(compat.getInsets(navTypes).bottom, 0);
+        }
+      }
+      // 不再叠加 getNavigationBarHeightFromResources 下限
+      return Math.max(hiddenInset, 0);
+    }
+
     int inset = 0;
     View decorView = activity.getWindow().getDecorView();
-    /*
-     * 导航栏隐藏时必须改用「考虑可见性」的 insets：getInsetsIgnoringVisibility()
-     * 会把已隐藏的导航栏高度照常返回，导致 RN 侧继续预留底部任务栏空间，车机上
-     * 软件整体高度不会缩小。隐藏时不再使用资源兜底高度，直接归零。
-     */
-    boolean navHidden = navigationBarHidden;
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
       android.view.WindowInsets windowInsets = decorView.getRootWindowInsets();
       if (windowInsets != null) {
         int navTypes = android.view.WindowInsets.Type.navigationBars()
           | android.view.WindowInsets.Type.tappableElement();
-        inset = navHidden
-          ? Math.max(windowInsets.getInsets(navTypes).bottom, 0)
-          : Math.max(windowInsets.getInsetsIgnoringVisibility(navTypes).bottom, 0);
+        inset = Math.max(windowInsets.getInsetsIgnoringVisibility(navTypes).bottom, 0);
       }
     } else {
       WindowInsetsCompat compat = ViewCompat.getRootWindowInsets(decorView);
       if (compat != null) {
         int navTypes = WindowInsetsCompat.Type.navigationBars()
           | WindowInsetsCompat.Type.tappableElement();
-        inset = navHidden
-          ? Math.max(compat.getInsets(navTypes).bottom, 0)
-          : Math.max(compat.getInsetsIgnoringVisibility(navTypes).bottom, 0);
+        inset = Math.max(compat.getInsetsIgnoringVisibility(navTypes).bottom, 0);
       }
     }
-    if (navHidden) return Math.max(inset, 0);
     return Math.max(inset, Math.max(getNavigationBarHeightFromResources(activity), 0));
   }
 
   private static int resolveBottomInsetPx(Activity activity) {
-    /* 导航栏隐藏时底部不再预留任何空间 */
+    // 导航栏隐藏时直接返回 0，避免读到旧缓存值
     if (navigationBarHidden) return 0;
     try {
       int measured = measureBottomInsetPx(activity);

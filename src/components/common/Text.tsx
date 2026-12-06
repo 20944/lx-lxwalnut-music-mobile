@@ -29,11 +29,7 @@ export default memo(({ style, size = 15, color, children, ...props }: TextProps)
   const theme = useTheme()
   const textShadow = useTextShadow()
   const customFontFamily = useCustomFontFamily()
-  /*
-   * 订阅全局字号：拖动「全局字体大小」滑块时 setSpText 依赖的
-   * global.lx.fontSize 已更新，但只有订阅了 fontSizeUpdated 的组件才会重渲染。
-   * Text 是绝大多数文字的载体，在这里订阅可让字号实时生效，无需重启。
-   */
+  // 订阅全局字号，滑块调整后立即重算，不需要重启
   useFontSize()
   style = StyleSheet.compose(
     textShadow
@@ -84,7 +80,6 @@ export const AnimatedColorText = ({
   const theme = useTheme()
   const textShadow = useTextShadow()
   const customFontFamily = useCustomFontFamily()
-  /* 同上：动画文字也需随全局字号实时刷新 */
   useFontSize()
 
   const [animColor] = useAnimateColor(_color ?? theme['c-font'], animate)

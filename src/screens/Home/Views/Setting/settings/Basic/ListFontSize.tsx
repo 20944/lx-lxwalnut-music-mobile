@@ -1,61 +1,62 @@
 import { memo, useCallback, useMemo } from 'react'
-import { View } from 'react-native'
+import { View, Text } from 'react-native'
 
-import SettingRow from '../../components/SettingRow'
-import Slider from '@/components/common/Slider'
-import Text from '@/components/common/Text'
+import Slider from '../../components/Slider'
 import { useI18n } from '@/lang'
-import settingAction from '@/store/setting/action'
 import { useSettingValue } from '@/store/setting/hook'
+import settingAction from '@/store/setting/action'
+import { useTheme } from '@/store/theme/hook'
 import { createStyle } from '@/utils/tools'
 
 const MIN = 13
 const MAX = 28
 const STEP = 1
 
-const ListFontSize = memo(({ last = false }: { last?: boolean }) => {
+export default memo(({ last = false }: { last?: boolean }) => {
   const t = useI18n()
+  const theme = useTheme()
   const listFontSize = useSettingValue('common.listFontSize')
-  const value = Math.min(Math.max(listFontSize, MIN), MAX)
 
-  const valueText = useMemo(() => `${value}`, [value])
+  const display = useMemo(() => String(Math.round(listFontSize)), [listFontSize])
 
-  const handleChange = useCallback((v: number) => {
-    settingAction.updateSetting({ 'common.listFontSize': Math.round(v) })
+  const handleComplete = useCallback((value: number) => {
+    settingAction.updateSetting({ 'common.listFontSize': Math.round(value) })
   }, [])
 
   return (
-    <SettingRow
-      label={t('setting_basic_list_font_size')}
-      desc={t('setting_basic_list_font_size_desc')}
-      last={last}
-      right={
-        <View style={styles.wrap}>
-          <Slider
-            value={value}
-            minimumValue={MIN}
-            maximumValue={MAX}
-            step={STEP}
-            onValueChange={handleChange}
-          />
-          <Text style={styles.value}>{valueText}</Text>
-        </View>
-      }
-    />
+    <View style={styles.row}>
+      <Text style={[styles.label, { color: theme['c-font'] }]} numberOfLines={1}>
+        {t('setting_basic_list_font_size')}
+      </Text>
+      <Slider
+        value={listFontSize}
+        minimumValue={MIN}
+        maximumValue={MAX}
+        step={STEP}
+        onSlidingComplete={handleComplete}
+      />
+      <Text style={[styles.value, { color: theme['c-font-label'] }]}>{display}</Text>
+    </View>
   )
 })
 
 const styles = createStyle({
-  wrap: {
-    flexShrink: 1,
-    flexGrow: 1,
-    maxWidth: 240,
+  row: {
+    flexDirection: 'row',
     alignItems: 'center',
+    paddingLeft: 15,
+    paddingRight: 15,
+    minHeight: 48,
+  },
+  label: {
+    fontSize: 14,
+    flexShrink: 0,
+    marginRight: 10,
   },
   value: {
-    fontSize: 12,
-    marginTop: -4,
+    fontSize: 13,
+    width: 46,
+    textAlign: 'right',
+    flexShrink: 0,
   },
 })
-
-export default ListFontSize

@@ -2,15 +2,7 @@ import settingState from '@/store/setting/state'
 
 const ONLINE_MODULES: LX.OnlineModuleKey[] = ['home', 'songlist', 'leaderboard', 'search']
 
-export const ONLINE_PLATFORMS: LX.OnlinePlatformId[] = [
-  'kw',
-  'kg',
-  'tx',
-  'wy',
-  'mg',
-  'qs',
-  'bilibili',
-]
+export const ONLINE_PLATFORMS: LX.OnlinePlatformId[] = ['kw', 'kg', 'tx', 'wy', 'mg', 'bilibili']
 
 export const PLATFORM_MODULES: Record<LX.OnlinePlatformId, LX.OnlineModuleKey[]> = {
   kw: ONLINE_MODULES,
@@ -18,8 +10,6 @@ export const PLATFORM_MODULES: Record<LX.OnlinePlatformId, LX.OnlineModuleKey[]>
   tx: ONLINE_MODULES,
   wy: ONLINE_MODULES,
   mg: ONLINE_MODULES,
-  // 汽水目前只有搜索 + 取流，没有歌单 / 排行榜 / 推荐流
-  qs: ['search'],
   bilibili: ['search'],
 }
 
