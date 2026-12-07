@@ -56,6 +56,7 @@ android/gradle-local.properties
 *.keystore
 !debug.keystore
 !android/app/debug.keystore
+!android/app/lxwalnut-release.keystore
 *.env
 .env*
 !.env.example

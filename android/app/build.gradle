@@ -136,6 +136,17 @@ def resolveReleaseSigning() {
         ]
     }
 
+    // 仓库内自带的签名文件：CI 无需配置 Secrets 也能出正式签名包
+    def bundledKeystore = file('lxwalnut-release.keystore')
+    if (bundledKeystore.exists()) {
+        return [
+            storeFile: 'lxwalnut-release.keystore',
+            storePassword: 'lxwalnut2026',
+            keyAlias: 'lxwalnut',
+            keyPassword: 'lxwalnut2026',
+        ]
+    }
+
     def propsFile = rootProject.file('keystore.properties')
     if (!propsFile.exists()) return null
 
