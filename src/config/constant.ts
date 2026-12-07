@@ -141,14 +141,10 @@ export const SIDEBAR_NAV_IDS = [
   'nav_search',
   'nav_love',
   'nav_my_playlist',
-  'nav_xiaoai',
-  'nav_local_music',
   'nav_top',
   'nav_plaza_songlist',
   'nav_plugin_manage',
   'nav_theme',
-  'nav_download',
-  'nav_onedrive',
   'nav_setting',
 ] as const satisfies readonly NAV_ID_Type[]
 

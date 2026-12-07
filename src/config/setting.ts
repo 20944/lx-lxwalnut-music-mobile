@@ -387,6 +387,10 @@ export const initSetting = async () => {
     if (setting['playDetail.isShowAlbumName'] !== false) {
       setting['playDetail.isShowAlbumName'] = false
     }
+    // 默认开启自动换音源（每次启动强制为 true，覆盖老用户持久化的 false）
+    if (setting['player.enableAutoToggleSource'] !== true) {
+      setting['player.enableAutoToggleSource'] = true
+    }
   }
 
   const updatedSetting = updateSetting(setting, true)

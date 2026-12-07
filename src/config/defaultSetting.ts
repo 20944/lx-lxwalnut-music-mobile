@@ -73,9 +73,6 @@ const defaultSetting: LX.AppSetting = {
     nav_top: true,
     nav_love: true,
     nav_my_playlist: true,
-    nav_onedrive: true,
-    nav_xiaoai: true,
-    nav_local_music: true,
   },
 
   'common.navOrder': [...SIDEBAR_NAV_IDS],
@@ -148,7 +145,7 @@ const defaultSetting: LX.AppSetting = {
   'player.isEnableWordByWordLyric': false,
   'player.isOldPlayerStyle': true,
   'player.isFixedBottomPlayer': false,
-  'player.enableAutoToggleSource': false,
+  'player.enableAutoToggleSource': true,
   'player.toggleSourceMaxRetry': 3,
   'player.enableFailureStrategy': false,
   'player.mainProcessTimeout': '8',

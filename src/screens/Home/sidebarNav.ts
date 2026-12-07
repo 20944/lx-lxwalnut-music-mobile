@@ -17,7 +17,7 @@ export const NAV_GROUP_TITLE: Record<NavGroupKey, keyof Message> = {
 
 const NAV_GROUP_SEQUENCE: Record<NavGroupKey, ReadonlyArray<InitState['navActiveId']>> = {
   discover: ['nav_love', 'nav_search', 'nav_top', 'nav_plaza_songlist'],
-  library: ['nav_local_music', 'nav_onedrive', 'nav_my_playlist'],
+  library: ['nav_my_playlist'],
   tools: [],
 }
 
@@ -26,13 +26,9 @@ export const NAV_GROUP_OF: Partial<Record<InitState['navActiveId'], NavGroupKey>
   nav_search: 'discover',
   nav_top: 'discover',
   nav_plaza_songlist: 'discover',
-  nav_local_music: 'library',
   nav_my_playlist: 'library',
-  nav_onedrive: 'library',
-  nav_xiaoai: 'tools',
   nav_plugin_manage: 'tools',
   nav_theme: 'tools',
-  nav_download: 'tools',
   nav_setting: 'tools',
 }
 
@@ -69,13 +65,8 @@ interface SidebarToolRow {
 }
 
 const TOOLS_SEQUENCE: ReadonlyArray<SidebarToolRow> = [
-  { id: 'nav_xiaoai' },
-  { id: 'recognition', icon: 'svg:music-recognition' },
-  { id: 'playStats', icon: 'music_time' },
-  { id: 'nav_download' },
   { id: 'nav_plugin_manage' },
   { id: 'nav_theme' },
-  { id: 'visualizer', icon: 'svg:web-visualizer' },
   { id: 'nav_setting' },
 ]
 
@@ -95,8 +86,6 @@ export const SIDEBAR_MENU_LABEL: Partial<Record<string, keyof Message>> = {
   nav_love: 'bottom_nav_home',
   nav_top: 'bottom_nav_top',
   nav_my_playlist: 'bottom_nav_mine',
-  nav_onedrive: 'nav_drive',
-  visualizer: 'nav_web_visualizer',
 }
 
 export const sidebarMenuLabel = (id: string) => SIDEBAR_MENU_LABEL[id] ?? (id as keyof Message)
@@ -130,14 +119,10 @@ export const useSidebarNav = () => {
       nav_search: true,
       nav_love: true,
       nav_my_playlist: true,
-      nav_xiaoai: true,
-      nav_local_music: true,
       nav_top: true,
       nav_plaza_songlist: splitLeaderboard,
-      nav_onedrive: true,
       nav_plugin_manage: true,
       nav_theme: true,
-      nav_download: true,
       nav_setting: true,
     }
     return SIDEBAR_NAV_IDS.filter((id) => allowedIds[id])
@@ -197,6 +182,5 @@ export const getSidebarDisplayGroups = (
             (NAV_GROUP_OF[menu.id as NAV_ID_Type] ?? 'tools') === key
         )
       ),
-      ...(key === 'tools' ? [{ id: 'visualizer', icon: 'svg:web-visualizer' }] : []),
     ],
   })).filter((group) => group.items.length > 0)
